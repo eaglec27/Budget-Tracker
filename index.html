@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#181A1F" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>BudgetTracker Mobile</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body {
+      font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      font-variant-numeric: tabular-nums;
+    }
+    .safe-pb {
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col transition-colors duration-150">
+
+  <!-- Top Mobile Header -->
+  <header id="app-header" class="sticky top-0 z-30 px-4 py-3 border-b flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div id="brand-badge" class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 text-white" style="background:#4A7BB7;">$</div>
+      <div class="min-w-0">
+        <div class="text-sm font-bold leading-tight truncate">BudgetTracker</div>
+        <div id="sync-status-line" class="text-[11px] truncate">Local mode • Ready</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btn-quick-sync" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span id="sync-btn-label">Sync</span>
+      </button>
+      <button id="btn-theme" class="p-2 rounded-lg transition" aria-label="Toggle theme">
+        <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Scrollable Content -->
+  <main id="main-content" class="flex-1 px-3.5 pt-3.5 pb-24 max-w-2xl w-full mx-auto space-y-3.5"></main>
+
+  <!-- Bottom Mobile Tab Bar -->
+  <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-30 border-t safe-pb">
+    <div class="max-w-2xl mx-auto grid grid-cols-5">
+      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="overview">
+        <i data-lucide="wallet" class="w-4 h-4"></i><span>Overview</span>
+      </button>
+      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="timeline">
+        <i data-lucide="calendar-days" class="w-4 h-4"></i><span>Timeline</span>
+      </button>
+      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="hours">
+        <i data-lucide="clock" class="w-4 h-4"></i><span>Hours</span>
+      </button>
+      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="bills">
+        <i data-lucide="repeat" class="w-4 h-4"></i><span>Bills</span>
+      </button>
+      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="sync">
+        <i data-lucide="cloud" class="w-4 h-4"></i><span>Sync</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Reusable In-Page Modal -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
+    <div id="modal-box" class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-4 border shadow-2xl max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h2 id="modal-title" class="text-sm font-bold">Edit</h2>
+        <button id="modal-close" class="p-1 rounded-lg opacity-70 hover:opacity-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium shadow-lg border">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATA MODEL (100% compatible with desktop budget_data.json)
+    // =========================================================================
+    const STORAGE_KEY = 'budget_tracker_mobile_state_v1';
+    const CLIENT_ID_KEY = 'budget_tracker_gdrive_client_id';
+    const FILE_ID_KEY = 'budget_tracker_gdrive_file_id';
+
+    const DEFAULT_DATA = {
+      ref_date: '2026-12-10',
+      settings: {
+        gross_rate: 17.0,
+        net_rate: 16.522,
+        starting_cash: 620.51,
+        venmo_cash: -50.0,
+        cc_limit: 3000.0,
+        cc_available: 1942.2,
+        cc_close_date: '2026-12-16',
+        cash_buffer: 250.0,
+        dark_mode: true,
+        pin_ref_date: false
+      },
+      weeks: [
+        { id: 'w3', week_start: '2026-11-22', payday: '2026-12-10', days: [0, 0, 0, 0, 0, 0, 0] },
+        { id: 'w4', week_start: '2026-11-29', payday: '2026-12-10', days: [0, 0, 0, 7.0, 0, 6.5, 0] },
+        { id: 'w5', week_start: '2026-12-06', payday: '2026-12-24', days: [1.25, 3.0, 0, 3.0, 4.0, 0, 0] },
+        { id: 'w6', week_start: '2026-12-13', payday: '2026-12-24', days: [0, 0, 6.0, 6.0, 6.0, 0, 0] }
+      ],
+      milestones: [
+        { id: 'm1', date: '2026-11-20', label: 'Starting Cash', kind: 'starting', amount: 0.0, override: false },
+        { id: 'm2', date: '2026-11-20', label: 'Add. Cash (Venmo, etc.)', kind: 'venmo', amount: 0.0, override: false },
+        { id: 'm5', date: '2026-12-10', label: 'Paycheck (12/10)', kind: 'paycheck', amount: 0.0, override: false },
+        { id: 'm6', date: '2026-12-24', label: 'Paycheck (12/24)', kind: 'paycheck', amount: 0.0, override: false },
+        { id: 'm7', date: '2027-01-11', label: 'Dec Statement (Due 1/11)', kind: 'current_balance', amount: 0.0, override: false }
+      ],
+      recurring_bills: [
+        { id: 'b_1', name: 'Phone Service', category: 'Utilities', amount: 45.0, due_day: 15, payment_method: 'credit', active: true },
+        { id: 'b_2', name: 'Music & Video Streaming', category: 'Subscriptions', amount: 14.99, due_day: 8, payment_method: 'credit', active: true }
+      ]
+    };
+
+    function safeGetStorage(key, fallback = null) {
+      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch {}
+    }
+
+    function normalizeState(raw) {
+      const d = JSON.parse(JSON.stringify(raw || DEFAULT_DATA));
+      if (!d.settings) d.settings = {};
+      Object.entries(DEFAULT_DATA.settings).forEach(([k, v]) => {
+        if (d.settings[k] === undefined) d.settings[k] = v;
+      });
+      if (!Array.isArray(d.weeks)) d.weeks = [];
+      if (!Array.isArray(d.milestones)) d.milestones = [];
+      if (!Array.isArray(d.recurring_bills)) d.recurring_bills = [];
+      return d;
+    }
+
+    let state = (() => {
+      const saved = safeGetStorage(STORAGE_KEY);
+      if (saved) {
+        try { return normalizeState(JSON.parse(saved)); } catch {}
+      }
+      return normalizeState(DEFAULT_DATA);
+    })();
+
+    const ui = {
+      tab: 'overview',
+      hideDone: false,
+      driveToken: null,
+      driveFileId: safeGetStorage(FILE_ID_KEY, ''),
+      clientId: safeGetStorage(CLIENT_ID_KEY, ''),
+      syncing: false,
+      lastSync: null
+    };
+
+    let cfChart = null;
+
+    // =========================================================================
+    // PALETTES (Softer Charcoal Gray Dark Mode + Clean White Light Mode)
+    // =========================================================================
+    function pal() {
+      const dark = state.settings.dark_mode !== false;
+      return dark ? {
+        bg: '#181A1F', surface: '#22252C', header: '#1C1E24', border: '#30343E',
+        text: '#ECEEF2', muted: '#9BA1AE', accent: '#6B9BD2', accentBg: '#263244',
+        accentFg: '#9CC2EB', btnPrimary: '#4A7BB7', btnSec: '#2B2F38',
+        good: '#52B788', warn: '#DDA15E', bad: '#E07A7A', inputBg: '#181A1F'
+      } : {
+        bg: '#F8FAFC', surface: '#FFFFFF', header: '#FFFFFF', border: '#E2E8F0',
+        text: '#0F172A', muted: '#64748B', accent: '#4A7BB7', accentBg: '#EBF2FA',
+        accentFg: '#2C5A94', btnPrimary: '#2C5A94', btnSec: '#F1F5F9',
+        good: '#059669', warn: '#D97706', bad: '#DC2626', inputBg: '#F1F5F9'
+      };
+    }
+
+    function fmtCurr(val) {
+      const sign = val < 0 ? '-' : '';
+      return `${sign}$${Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function addDays(dateStr, days) {
+      const dt = new Date(dateStr + 'T00:00:00');
+      dt.setDate(dt.getDate() + days);
+      return dt.toISOString().slice(0, 10);
+    }
+
+    // =========================================================================
+    // CORE CALCULATIONS (Exact match to budget_tracker_app_v5.pyw)
+    // =========================================================================
+    function computeTimeline() {
+      const s = state.settings;
+      const ccLimit = Math.max(0, Number(s.cc_limit) || 0);
+      const ccAvail = Number(s.cc_available) || 0;
+      const ccBalance = Math.max(0, ccLimit - ccAvail);
+      const ccUtil = ccLimit > 0 ? (ccBalance / ccLimit) * 100 : 0;
+      const netRate = Number(s.net_rate) || 0;
+      const grossRate = Number(s.gross_rate) || 0;
+      const takeHomePct = grossRate > 0 ? (netRate / grossRate) * 100 : 0;
+      const cashBuffer = Math.max(0, Number(s.cash_buffer) || 0);
+      const refDate = state.ref_date || new Date().toISOString().slice(0, 10);
+
+      const rows = state.milestones.map((m) => {
+        let cashIn = 0;
+        let creditOut = 0;
+        if (m.kind === 'starting') cashIn = Number(s.starting_cash) || 0;
+        else if (m.kind === 'venmo') {
+          const v = Number(s.venmo_cash) || 0;
+          if (v >= 0) cashIn = v; else creditOut = v;
+        } else if (m.kind === 'paycheck') {
+          const hrs = state.weeks
+            .filter(w => w.payday === m.date)
+            .reduce((acc, w) => acc + w.days.reduce((a, b) => a + (Number(b) || 0), 0), 0);
+          cashIn = hrs * netRate;
+        } else if (m.kind === 'current_balance') {
+          creditOut = -ccBalance;
+        } else if (m.kind === 'credit') {
+          creditOut = -Math.abs(Number(m.amount) || 0);
+        } else {
+          const amt = Number(m.amount) || 0;
+          if (amt >= 0) cashIn = amt; else creditOut = amt;
+        }
+        const isDone = Boolean(m.override) || (Boolean(m.date) && refDate >= m.date);
+        return { ...m, cashIn, creditOut, isDone };
+      });
+
+      rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+      const totalCreditOut = rows.reduce((a, r) => a + r.creditOut, 0);
+      let runningCash = 0;
+      let cumCredit = 0;
+      rows.forEach((r) => {
+        runningCash += r.cashIn + r.creditOut;
+        cumCredit += r.creditOut;
+        r.runningCash = runningCash;
+        r.netPosition = runningCash + (totalCreditOut - cumCredit);
+        r.belowBuffer = runningCash < cashBuffer;
+      });
+
+      const currentCash = rows.filter(r => r.isDone).reduce((a, r) => a + r.cashIn + r.creditOut, 0);
+      const creditDue = rows.filter(r => !r.isDone).reduce((a, r) => a + r.creditOut, 0);
+      const currentNet = currentCash + creditDue;
+      const endingNet = rows.reduce((a, r) => a + r.cashIn + r.creditOut, 0);
+
+      const paydayMap = {};
+      state.weeks.forEach(w => {
+        const hrs = w.days.reduce((a, b) => a + (Number(b) || 0), 0);
+        if (!paydayMap[w.payday]) paydayMap[w.payday] = { payday: w.payday, hours: 0, netPay: 0 };
+        paydayMap[w.payday].hours += hrs;
+        paydayMap[w.payday].netPay += hrs * netRate;
+      });
+
+      return {
+        rows, ccBalance, ccUtil, takeHomePct, cashBuffer,
+        currentCash, creditDue, currentNet, endingNet,
+        paydaySummaries: Object.values(paydayMap).sort((a, b) => a.payday.localeCompare(b.payday))
+      };
+    }
+
+    function persistAndRender(pushToDrive = true) {
+      safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+      render();
+      if (pushToDrive && ui.driveToken && ui.driveFileId) {
+        pushDriveFile(true);
+      }
+    }
+
+    // =========================================================================
+    // GOOGLE DRIVE API TWO-WAY SYNC (budget_data.json)
+    // =========================================================================
+    function loadGisScript() {
+      return new Promise((resolve, reject) => {
+        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+          resolve();
+          return;
+        }
+        const s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true;
+        s.onload = () => resolve();
+        s.onerror = () => reject(new Error('Could not load Google Sign-In script.'));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function connectGoogleDrive() {
+      const clientId = (ui.clientId || '').trim();
+      if (!clientId) {
+        showToast('Paste your Google OAuth Client ID in the Sync tab first.');
+        ui.tab = 'sync';
+        render();
+        return;
+      }
+      try {
+        ui.syncing = true;
+        render();
+        await loadGisScript();
+        const tokenClient = window.google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive',
+          callback: async (resp) => {
+            if (resp.error) {
+              ui.syncing = false;
+              showToast('Sign-in failed: ' + resp.error);
+              render();
+              return;
+            }
+            ui.driveToken = resp.access_token;
+            await pullDriveFile();
+          }
+        });
+        tokenClient.requestAccessToken({ prompt: ui.driveToken ? '' : 'consent' });
+      } catch (err) {
+        ui.syncing = false;
+        showToast(err.message || 'Google Sign-In unavailable in this preview.');
+        render();
+      }
+    }
+
+    async function findBudgetDataFileId() {
+      try {
+        const q = encodeURIComponent("name = 'budget_data.json' and trashed = false");
+        const resp = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
+          headers: { Authorization: `Bearer ${ui.driveToken}` }
+        });
+        if (!resp.ok) throw new Error('Drive search failed (' + resp.status + ')');
+        const data = await resp.json();
+        if (!data.files || !data.files.length) throw new Error('budget_data.json not found in Google Drive.');
+        ui.driveFileId = data.files[0].id;
+        safeSetStorage(FILE_ID_KEY, ui.driveFileId);
+        return ui.driveFileId;
+      } catch (err) {
+        showToast(err.message || 'Drive search failed');
+        throw err;
+      }
+    }
+
+    async function pullDriveFile() {
+      if (!ui.driveToken) { await connectGoogleDrive(); return; }
+      try {
+        ui.syncing = true;
+        render();
+        const fileId = ui.driveFileId || await findBudgetDataFileId();
+        const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+          headers: { Authorization: `Bearer ${ui.driveToken}` }
+        });
+        if (!resp.ok) throw new Error('Could not download budget_data.json (' + resp.status + ')');
+        const remote = await resp.json();
+        state = normalizeState(remote);
+        safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+        ui.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        showToast('Synced from Google Drive!');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        ui.syncing = false;
+        render();
+      }
+    }
+
+    async function pushDriveFile(silent = false) {
+      if (!ui.driveToken || !ui.driveFileId) return;
+      try {
+        ui.syncing = true;
+        if (!silent) render();
+        const resp = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${ui.driveFileId}?uploadType=media`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: `Bearer ${ui.driveToken}`,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(state, null, 2)
+        });
+        if (!resp.ok) throw new Error('Drive upload failed (' + resp.status + ')');
+        ui.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        if (!silent) showToast('Pushed changes to Google Drive!');
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        ui.syncing = false;
+        render();
+      }
+    }
+
+    // =========================================================================
+    // UI RENDERING
+    // =========================================================================
+    function showToast(msg) {
+      const p = pal();
+      const t = document.getElementById('toast');
+      t.style.background = p.surface;
+      t.style.color = p.text;
+      t.style.borderColor = p.border;
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      t.classList.add('flex');
+      clearTimeout(window._tTimer);
+      window._tTimer = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
+    }
+
+    function openModal(title, html, onBind) {
+      const p = pal();
+      const backdrop = document.getElementById('modal-backdrop');
+      const box = document.getElementById('modal-box');
+      box.style.background = p.surface;
+      box.style.color = p.text;
+      box.style.borderColor = p.border;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      if (onBind) onBind(closeModal);
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function render() {
+      const p = pal();
+      const model = computeTimeline();
+
+      document.body.style.background = p.bg;
+      document.body.style.color = p.text;
+
+      const hdr = document.getElementById('app-header');
+      hdr.style.background = p.header;
+      hdr.style.borderColor = p.border;
+
+      const syncLine = document.getElementById('sync-status-line');
+      syncLine.style.color = ui.driveToken ? p.good : p.muted;
+      syncLine.textContent = ui.syncing
+        ? 'Syncing with Google Drive...'
+        : ui.driveToken
+          ? `Drive connected • Synced ${ui.lastSync || 'now'}`
+          : `Local mode • Today: ${state.ref_date}`;
+
+      const syncBtn = document.getElementById('btn-quick-sync');
+      syncBtn.style.background = p.accentBg;
+      syncBtn.style.color = p.accentFg;
+      document.getElementById('sync-btn-label').textContent = ui.driveToken ? 'Sync' : 'Connect';
+
+      const themeBtn = document.getElementById('btn-theme');
+      themeBtn.style.background = p.btnSec;
+      themeBtn.style.color = p.text;
+      document.getElementById('theme-icon').setAttribute('data-lucide', state.settings.dark_mode !== false ? 'sun' : 'moon');
+
+      const nav = document.getElementById('bottom-nav');
+      nav.style.background = p.header;
+      nav.style.borderColor = p.border;
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const active = btn.dataset.tab === ui.tab;
+        btn.style.color = active ? p.accent : p.muted;
+      });
+
+      const main = document.getElementById('main-content');
+      if (ui.tab === 'overview') main.innerHTML = renderOverviewTab(model, p);
+      else if (ui.tab === 'timeline') main.innerHTML = renderTimelineTab(model, p);
+      else if (ui.tab === 'hours') main.innerHTML = renderHoursTab(model, p);
+      else if (ui.tab === 'bills') main.innerHTML = renderBillsTab(p);
+      else main.innerHTML = renderSyncTab(p);
+
+      bindTabEvents(model, p);
+      if (window.lucide) window.lucide.createIcons();
+      if (ui.tab === 'overview') drawOverviewChart(model, p);
+    }
+
+    function renderOverviewTab(model, p) {
+      const s = state.settings;
+      const utilColor = model.ccUtil > 50 ? p.bad : model.ccUtil > 30 ? p.warn : p.good;
+      return `
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
+            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Current Cash</div>
+            <div class="text-lg font-bold mt-0.5">${fmtCurr(model.currentCash)}</div>
+            <div class="text-[10px]" style="color:${p.muted}">Completed items</div>
+          </div>
+          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
+            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Credit Due</div>
+            <div class="text-lg font-bold mt-0.5" style="color:${p.warn}">${fmtCurr(model.creditDue)}</div>
+            <div class="text-[10px]" style="color:${p.muted}">${model.ccUtil.toFixed(1)}% utilized</div>
+          </div>
+          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
+            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Current Net</div>
+            <div class="text-lg font-bold mt-0.5" style="color:${model.currentNet < 0 ? p.bad : p.text}">${fmtCurr(model.currentNet)}</div>
+            <div class="text-[10px]" style="color:${p.muted}">Cash - Credit</div>
+          </div>
+          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
+            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Projected End</div>
+            <div class="text-lg font-bold mt-0.5" style="color:${model.endingNet < model.cashBuffer ? p.bad : p.good}">${fmtCurr(model.endingNet)}</div>
+            <div class="text-[10px]" style="color:${p.muted}">Buffer $${model.cashBuffer}</div>
+          </div>
+        </div>
+
+        <div class="rounded-xl p-3.5 border" style="background:${p.surface}; border-color:${p.border};">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold">Cash Flow Forecast</span>
+            <span class="text-[10px]" style="color:${p.muted}">Blue: Cash • Green: Net</span>
+          </div>
+          <div class="relative h-44"><canvas id="mobile-cf-chart"></canvas></div>
+        </div>
+
+        <div class="rounded-xl p-3.5 border space-y-2.5" style="background:${p.surface}; border-color:${p.border};">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Quick Balances &amp; Rates</span>
+            <button id="btn-edit-settings" class="text-xs font-semibold px-2.5 py-1 rounded-lg" style="background:${p.accentBg}; color:${p.accentFg}">Edit</button>
+          </div>
+          <div class="grid grid-cols-2 gap-y-1.5 text-xs">
+            <span style="color:${p.muted}">Starting Cash</span><span class="text-right font-semibold">${fmtCurr(s.starting_cash)}</span>
+            <span style="color:${p.muted}">Venmo / Adj.</span><span class="text-right font-semibold">${fmtCurr(s.venmo_cash)}</span>
+            <span style="color:${p.muted}">Available Credit</span><span class="text-right font-semibold">${fmtCurr(s.cc_available)}</span>
+            <span style="color:${p.muted}">Card Balance</span><span class="text-right font-semibold" style="color:${utilColor}">${fmtCurr(model.ccBalance)}</span>
+          </div>
+          <div class="w-full h-2 rounded-full overflow-hidden" style="background:${p.btnSec}">
+            <div class="h-full rounded-full" style="width:${Math.min(100, model.ccUtil)}%; background:${utilColor}"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTimelineTab(model, p) {
+      const rows = ui.hideDone ? model.rows.filter(r => !r.isDone) : model.rows;
+      return `
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs cursor-pointer" style="color:${p.muted}">
+            <input id="chk-hide-done" type="checkbox" ${ui.hideDone ? 'checked' : ''} class="rounded" />
+            <span>Hide Done</span>
+          </label>
+          <button id="btn-add-milestone" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">+ Milestone</button>
+        </div>
+
+        <div class="space-y-2">
+          ${rows.map(r => `
+            <div class="rounded-xl p-3 border flex items-center justify-between gap-3" style="background:${p.surface}; border-color:${p.border}; ${r.isDone ? 'opacity:0.65;' : ''}">
+              <div class="min-w-0 flex-1 milestone-edit-tap cursor-pointer" data-id="${r.id}">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-semibold truncate">${r.label}</span>
+                  ${r.belowBuffer ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-semibold" style="background:${p.accentBg}; color:${p.bad}">LOW CASH</span>` : ''}
+                </div>
+                <div class="text-[11px] mt-0.5" style="color:${p.muted}">
+                  ${r.date} • Run: ${fmtCurr(r.runningCash)} • Net: ${fmtCurr(r.netPosition)}
+                </div>
+              </div>
+              <div class="text-right shrink-0 flex flex-col items-end gap-1">
+                <div class="text-xs font-bold" style="color:${r.cashIn > 0 ? p.good : p.bad}">
+                  ${r.cashIn > 0 ? '+' + fmtCurr(r.cashIn) : fmtCurr(r.creditOut)}
+                </div>
+                <button class="toggle-override-btn px-2 py-0.5 rounded-full text-[10px] font-semibold" data-id="${r.id}"
+                  style="background:${r.isDone ? p.btnSec : p.accentBg}; color:${r.isDone ? p.muted : p.accentFg}">
+                  ${r.override ? 'Override ✓' : (r.isDone ? 'Done' : 'Future')}
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderHoursTab(model, p) {
+      const netRate = Number(state.settings.net_rate) || 0;
+      return `
+        <div class="grid grid-cols-2 gap-2.5">
+          ${model.paydaySummaries.map(ps => `
+            <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
+              <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Payday ${ps.payday}</div>
+              <div class="text-base font-bold mt-0.5" style="color:${p.good}">${fmtCurr(ps.netPay)}</div>
+              <div class="text-[11px]" style="color:${p.muted}">${ps.hours.toFixed(2)} hrs</div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold">Logged Weeks (Tap to edit hours)</span>
+          <button id="btn-add-week" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">+ Add Week</button>
+        </div>
+
+        <div class="space-y-2">
+          ${state.weeks.map(w => {
+            const tot = w.days.reduce((a, b) => a + (Number(b) || 0), 0);
+            return `
+              <div class="week-edit-tap rounded-xl p-3 border flex items-center justify-between cursor-pointer" data-id="${w.id}" style="background:${p.surface}; border-color:${p.border};">
+                <div>
+                  <div class="text-xs font-semibold">Week of ${w.week_start}</div>
+                  <div class="text-[11px]" style="color:${p.muted}">Payday: ${w.payday}</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-xs font-bold">${tot.toFixed(2)} hrs</div>
+                  <div class="text-[11px] font-semibold" style="color:${p.good}">${fmtCurr(tot * netRate)}</div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function renderBillsTab(p) {
+      const bills = state.recurring_bills;
+      const total = bills.filter(b => b.active).reduce((a, b) => a + Number(b.amount || 0), 0);
+      return `
+        <div class="rounded-xl p-3 border flex items-center justify-between" style="background:${p.surface}; border-color:${p.border};">
+          <div>
+            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Active Monthly Bills</div>
+            <div class="text-lg font-bold">${fmtCurr(total)}</div>
+          </div>
+          <button id="btn-add-bill" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">+ Add Bill</button>
+        </div>
+
+        <div class="space-y-2">
+          ${bills.map(b => `
+            <div class="rounded-xl p-3 border flex items-center justify-between gap-2" style="background:${p.surface}; border-color:${p.border}; ${b.active ? '' : 'opacity:0.55;'}">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold truncate">${b.name}</div>
+                <div class="text-[11px]" style="color:${p.muted}">${b.category} • Day ${b.due_day} • ${b.payment_method}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-xs font-bold">${fmtCurr(Number(b.amount || 0))}</span>
+                <button class="toggle-bill-btn px-2 py-1 rounded-lg text-[10px] font-semibold" data-id="${b.id}"
+                  style="background:${b.active ? p.accentBg : p.btnSec}; color:${b.active ? p.accentFg : p.muted}">
+                  ${b.active ? 'Active' : 'Paused'}
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderSyncTab(p) {
+      return `
+        <div class="rounded-xl p-3.5 border space-y-3" style="background:${p.surface}; border-color:${p.border};">
+          <div class="text-xs font-bold">Google Drive Direct Sync (budget_data.json)</div>
+          <p class="text-xs leading-relaxed" style="color:${p.muted}">
+            Connect your Google account so edits on your phone update the exact same <code class="font-semibold">budget_data.json</code> file in your synced <code class="font-semibold">BudgetTracker</code> folder.
+          </p>
+          <div>
+            <label class="block text-[11px] font-semibold mb-1" style="color:${p.muted}">Google OAuth Client ID (Web Application)</label>
+            <input id="input-client-id" type="text" value="${ui.clientId}" placeholder="123456789-xxxx.apps.googleusercontent.com"
+              class="w-full px-3 py-2 rounded-lg text-xs border focus:outline-none" style="background:${p.inputBg}; color:${p.text}; border-color:${p.border}" />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-drive-connect" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">
+              ${ui.driveToken ? 'Pull Latest from Drive' : 'Sign In & Sync with Drive'}
+            </button>
+            ${ui.driveToken ? `<button id="btn-drive-push" class="px-3.5 py-2 rounded-lg text-xs font-semibold" style="background:${p.accentBg}; color:${p.accentFg}">Push Local to Drive</button>` : ''}
+          </div>
+        </div>
+
+        <div class="rounded-xl p-3.5 border space-y-2" style="background:${p.surface}; border-color:${p.border};">
+          <div class="text-xs font-bold">One-Time Setup (5 Minutes, Free)</div>
+          <ol class="list-decimal list-inside space-y-1.5 text-xs" style="color:${p.muted}">
+            <li>Host this single HTML file on a free HTTPS URL (GitHub Pages, Netlify Drop, or Cloudflare Pages) so you can add it to your phone's Home Screen.</li>
+            <li>In Google Cloud Console, create a project and enable the <strong>Google Drive API</strong>.</li>
+            <li>Create an <strong>OAuth 2.0 Client ID (Web application)</strong> and add your hosted HTTPS origin under Authorized JavaScript Origins.</li>
+            <li>Paste the Client ID above and tap <strong>Sign In &amp; Sync with Drive</strong>.</li>
+          </ol>
+        </div>
+
+        <div class="rounded-xl p-3.5 border space-y-2.5" style="background:${p.surface}; border-color:${p.border};">
+          <div class="text-xs font-bold">Manual JSON Import / Export Fallback</div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" class="px-3 py-1.5 rounded-lg text-xs font-semibold" style="background:${p.btnSec}; color:${p.text}">Download budget_data.json</button>
+            <label class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="background:${p.accentBg}; color:${p.accentFg}">
+              Import budget_data.json
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawOverviewChart(model, p) {
+      if (cfChart) { cfChart.destroy(); cfChart = null; }
+      const el = document.getElementById('mobile-cf-chart');
+      if (!el || !window.Chart) return;
+      const grid = state.settings.dark_mode !== false ? 'rgba(155,161,174,0.12)' : 'rgba(100,116,139,0.12)';
+      cfChart = new Chart(el, {
+        type: 'line',
+        data: {
+          labels: model.rows.map(r => r.date.slice(5)),
+          datasets: [
+            { label: 'Cash', data: model.rows.map(r => r.runningCash), borderColor: p.accent, tension: 0.25, borderWidth: 2.5, pointRadius: 3 },
+            { label: 'Net', data: model.rows.map(r => r.netPosition), borderColor: p.good, tension: 0.25, borderWidth: 2, pointRadius: 2.5 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: p.muted, font: { size: 10 } }, grid: { color: grid } },
+            y: { ticks: { color: p.muted, font: { size: 10 }, callback: v => '$' + Math.round(v) }, grid: { color: grid } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // EVENT HANDLERS & MODALS
+    // =========================================================================
+    function bindTabEvents(model, p) {
+      const btnEditSettings = document.getElementById('btn-edit-settings');
+      if (btnEditSettings) {
+        btnEditSettings.addEventListener('click', () => {
+          const s = state.settings;
+          openModal('Edit Balances & Settings', `
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="block mb-1 opacity-75">Today (YYYY-MM-DD)</label><input id="f-ref" value="${state.ref_date}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+              <div><label class="block mb-1 opacity-75">Min Cash Buffer ($)</label><input id="f-buf" type="number" step="10" value="${s.cash_buffer}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+              <div><label class="block mb-1 opacity-75">Starting Cash ($)</label><input id="f-start" type="number" step="0.01" value="${s.starting_cash}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+              <div><label class="block mb-1 opacity-75">Venmo / Adj. ($)</label><input id="f-venmo" type="number" step="0.01" value="${s.venmo_cash}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+              <div><label class="block mb-1 opacity-75">Available Credit ($)</label><input id="f-avail" type="number" step="0.01" value="${s.cc_available}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+              <div><label class="block mb-1 opacity-75">Net Hourly Rate ($)</label><input id="f-net" type="number" step="0.001" value="${s.net_rate}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            </div>
+            <button id="save-settings-btn" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Save Settings</button>
+          `, (close) => {
+            document.getElementById('save-settings-btn').addEventListener('click', () => {
+              state.ref_date = document.getElementById('f-ref').value.trim() || state.ref_date;
+              s.cash_buffer = parseFloat(document.getElementById('f-buf').value) || 0;
+              s.starting_cash = parseFloat(document.getElementById('f-start').value) || 0;
+              s.venmo_cash = parseFloat(document.getElementById('f-venmo').value) || 0;
+              s.cc_available = parseFloat(document.getElementById('f-avail').value) || 0;
+              s.net_rate = parseFloat(document.getElementById('f-net').value) || s.net_rate;
+              close();
+              persistAndRender();
+            });
+          });
+        });
+      }
+
+      const chkHide = document.getElementById('chk-hide-done');
+      if (chkHide) chkHide.addEventListener('change', (e) => { ui.hideDone = e.target.checked; render(); });
+
+      document.querySelectorAll('.toggle-override-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const m = state.milestones.find(x => x.id === btn.dataset.id);
+          if (m) { m.override = !m.override; persistAndRender(); }
+        });
+      });
+
+      const btnAddMs = document.getElementById('btn-add-milestone');
+      if (btnAddMs) {
+        btnAddMs.addEventListener('click', () => {
+          openModal('Add Milestone', `
+            <div><label class="block mb-1 opacity-75">Date</label><input id="m-date" value="${state.ref_date}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            <div><label class="block mb-1 opacity-75">Label</label><input id="m-lbl" placeholder="Groceries, Bonus, etc." class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block mb-1 opacity-75">Type</label><select id="m-kind" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"><option value="cash">Cash (+ / -)</option><option value="credit">Credit Statement</option></select></div>
+              <div><label class="block mb-1 opacity-75">Amount ($)</label><input id="m-amt" type="number" step="0.01" value="-25.00" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            </div>
+            <button id="m-save" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Add Milestone</button>
+          `, (close) => {
+            document.getElementById('m-save').addEventListener('click', () => {
+              const kind = document.getElementById('m-kind').value;
+              const val = parseFloat(document.getElementById('m-amt').value) || 0;
+              state.milestones.push({
+                id: 'm_' + Date.now(),
+                date: document.getElementById('m-date').value.trim() || state.ref_date,
+                label: document.getElementById('m-lbl').value.trim() || 'Milestone',
+                kind,
+                amount: kind === 'credit' ? -Math.abs(val) : val,
+                override: false
+              });
+              close();
+              persistAndRender();
+            });
+          });
+        });
+      }
+
+      document.querySelectorAll('.milestone-edit-tap').forEach(el => {
+        el.addEventListener('click', () => {
+          const m = state.milestones.find(x => x.id === el.dataset.id);
+          if (!m) return;
+          openModal('Edit Milestone', `
+            <div><label class="block mb-1 opacity-75">Date</label><input id="em-date" value="${m.date}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            <div><label class="block mb-1 opacity-75">Label</label><input id="em-lbl" value="${m.label}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            ${['cash', 'credit'].includes(m.kind) ? `<div><label class="block mb-1 opacity-75">Amount ($)</label><input id="em-amt" type="number" step="0.01" value="${m.kind === 'credit' ? Math.abs(m.amount) : m.amount}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>` : ''}
+            <div class="flex gap-2">
+              ${!['starting', 'venmo'].includes(m.kind) ? `<button id="em-del" class="px-3 py-2 rounded-lg font-semibold" style="background:${p.btnSec};color:${p.bad}">Delete</button>` : ''}
+              <button id="em-save" class="flex-1 py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Save</button>
+            </div>
+          `, (close) => {
+            const delBtn = document.getElementById('em-del');
+            if (delBtn) delBtn.addEventListener('click', () => {
+              state.milestones = state.milestones.filter(x => x.id !== m.id);
+              close();
+              persistAndRender();
+            });
+            document.getElementById('em-save').addEventListener('click', () => {
+              m.date = document.getElementById('em-date').value.trim() || m.date;
+              m.label = document.getElementById('em-lbl').value.trim() || m.label;
+              const amtEl = document.getElementById('em-amt');
+              if (amtEl) {
+                const v = parseFloat(amtEl.value) || 0;
+                m.amount = m.kind === 'credit' ? -Math.abs(v) : v;
+              }
+              close();
+              persistAndRender();
+            });
+          });
+        });
+      });
+
+      const btnAddWeek = document.getElementById('btn-add-week');
+      if (btnAddWeek) {
+        btnAddWeek.addEventListener('click', () => {
+          const last = state.weeks[state.weeks.length - 1];
+          const nextStart = last ? addDays(last.week_start, 7) : state.ref_date;
+          const nextPay = last ? addDays(last.payday, 14) : addDays(nextStart, 18);
+          state.weeks.push({ id: 'w_' + Date.now(), week_start: nextStart, payday: nextPay, days: [0, 0, 0, 0, 0, 0, 0] });
+          if (!state.milestones.some(m => m.kind === 'paycheck' && m.date === nextPay)) {
+            const d = new Date(nextPay + 'T00:00:00');
+            state.milestones.push({ id: 'm_pc_' + nextPay, date: nextPay, label: `Paycheck (${d.getMonth() + 1}/${d.getDate()})`, kind: 'paycheck', amount: 0, override: false });
+          }
+          persistAndRender();
+        });
+      }
+
+      document.querySelectorAll('.week-edit-tap').forEach(el => {
+        el.addEventListener('click', () => {
+          const w = state.weeks.find(x => x.id === el.dataset.id);
+          if (!w) return;
+          const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+          openModal(`Edit Week (${w.week_start})`, `
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block mb-1 opacity-75">Week Start</label><input id="ew-ws" value="${w.week_start}" class="w-full px-2 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+              <div><label class="block mb-1 opacity-75">Payday</label><input id="ew-pd" value="${w.payday}" class="w-full px-2 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            </div>
+            <div class="grid grid-cols-4 gap-2">
+              ${names.map((n, i) => `<div><label class="block mb-0.5 opacity-75">${n}</label><input id="ew-d-${i}" type="number" step="0.25" value="${w.days[i]}" class="w-full px-2 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>`).join('')}
+            </div>
+            <button id="ew-save" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Save Hours</button>
+          `, (close) => {
+            document.getElementById('ew-save').addEventListener('click', () => {
+              w.week_start = document.getElementById('ew-ws').value.trim() || w.week_start;
+              w.payday = document.getElementById('ew-pd').value.trim() || w.payday;
+              w.days = names.map((_, i) => parseFloat(document.getElementById(`ew-d-${i}`).value) || 0);
+              close();
+              persistAndRender();
+            });
+          });
+        });
+      });
+
+      document.querySelectorAll('.toggle-bill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const b = state.recurring_bills.find(x => x.id === btn.dataset.id);
+          if (b) { b.active = !b.active; persistAndRender(); }
+        });
+      });
+
+      const btnAddBill = document.getElementById('btn-add-bill');
+      if (btnAddBill) {
+        btnAddBill.addEventListener('click', () => {
+          openModal('Add Recurring Bill', `
+            <div><label class="block mb-1 opacity-75">Name</label><input id="b-name" placeholder="Internet, Gym, etc." class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block mb-1 opacity-75">Amount ($)</label><input id="b-amt" type="number" step="0.01" value="15.00" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+              <div><label class="block mb-1 opacity-75">Due Day (1-31)</label><input id="b-day" type="number" min="1" max="31" value="1" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
+            </div>
+            <button id="b-save" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Add Bill</button>
+          `, (close) => {
+            document.getElementById('b-save').addEventListener('click', () => {
+              state.recurring_bills.push({
+                id: 'b_' + Date.now(),
+                name: document.getElementById('b-name').value.trim() || 'Subscription',
+                category: 'Subscriptions',
+                amount: Math.abs(parseFloat(document.getElementById('b-amt').value) || 0),
+                due_day: Math.min(31, Math.max(1, parseInt(document.getElementById('b-day').value, 10) || 1)),
+                payment_method: 'credit',
+                active: true
+              });
+              close();
+              persistAndRender();
+            });
+          });
+        });
+      }
+
+      // Sync tab bindings
+      const cidInput = document.getElementById('input-client-id');
+      if (cidInput) {
+        cidInput.addEventListener('input', (e) => {
+          ui.clientId = e.target.value.trim();
+          safeSetStorage(CLIENT_ID_KEY, ui.clientId);
+        });
+      }
+      const btnConnect = document.getElementById('btn-drive-connect');
+      if (btnConnect) btnConnect.addEventListener('click', () => ui.driveToken ? pullDriveFile() : connectGoogleDrive());
+      const btnPush = document.getElementById('btn-drive-push');
+      if (btnPush) btnPush.addEventListener('click', () => pushDriveFile(false));
+
+      const btnExp = document.getElementById('btn-export-json');
+      if (btnExp) {
+        btnExp.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'budget_data.json';
+          a.click();
+          showToast('Downloaded budget_data.json');
+        });
+      }
+      const inpImp = document.getElementById('input-import-json');
+      if (inpImp) {
+        inpImp.addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              state = normalizeState(JSON.parse(reader.result));
+              persistAndRender(false);
+              showToast('Imported budget_data.json!');
+            } catch {
+              showToast('Invalid JSON file.');
+            }
+          };
+          reader.readAsText(file);
+        });
+      }
+    }
+
+    // Global shell listeners
+    document.querySelectorAll('.nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => { ui.tab = btn.dataset.tab; render(); });
+    });
+    document.getElementById('btn-theme').addEventListener('click', () => {
+      state.settings.dark_mode = !(state.settings.dark_mode !== false);
+      persistAndRender(false);
+    });
+    document.getElementById('btn-quick-sync').addEventListener('click', () => {
+      if (ui.driveToken) pullDriveFile();
+      else connectGoogleDrive();
+    });
+    document.getElementById('modal-close').addEventListener('click', closeModal);
+    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'modal-backdrop') closeModal();
+    });
+
+    render();
+  </script>
+</body>
+</html>
