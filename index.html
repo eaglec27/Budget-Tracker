@@ -1,959 +1,1059 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#181A1F" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>BudgetTracker Mobile</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    html, body {
-      font-family: 'Inter', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      font-variant-numeric: tabular-nums;
-    }
-    .safe-pb {
-      padding-bottom: max(12px, env(safe-area-inset-bottom));
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Eagle" />
+<meta name="theme-color" content="#0E1112" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="eagle_mark.png" type="image/png" />
+<link rel="apple-touch-icon" href="eagle_mark.png" />
+<title>Eagle Budget</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg: #0B0D0E;
+    --bar: #0E1112;
+    --surface: #131718;
+    --surface-2: #181D1E;
+    --surface-hover: #1E2426;
+    --input: #0D1011;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #F2F3F2;
+    --text-2: #B8BFBC;
+    --muted: #7C8783;
+    --accent: #1E6B4E;
+    --accent-soft: rgba(30, 107, 78, 0.20);
+    --accent-text: #7BC9A8;
+    --gold: #C49A38;
+    --gold-soft: rgba(196, 154, 56, 0.15);
+    --good: #34B57E;
+    --good-soft: rgba(52, 181, 126, 0.14);
+    --warn: #C49A38;
+    --warn-soft: rgba(196, 154, 56, 0.14);
+    --bad: #D95F6A;
+    --bad-soft: rgba(217, 95, 106, 0.14);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  }
+  [data-theme="light"] {
+    --bg: #F4F4F2;
+    --bar: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-2: #F7F7F5;
+    --surface-hover: #EFEFEB;
+    --input: #F4F4F2;
+    --border: rgba(16, 24, 20, 0.09);
+    --border-strong: rgba(16, 24, 20, 0.16);
+    --text: #121715;
+    --text-2: #3A4440;
+    --muted: #68736E;
+    --accent: #175940;
+    --accent-soft: rgba(23, 89, 64, 0.11);
+    --accent-text: #144F38;
+    --gold: #A68027;
+    --gold-soft: rgba(166, 128, 39, 0.12);
+    --good: #167952;
+    --good-soft: rgba(22, 121, 82, 0.10);
+    --warn: #A68027;
+    --warn-soft: rgba(166, 128, 39, 0.12);
+    --bad: #B83A45;
+    --bad-soft: rgba(184, 58, 69, 0.10);
+    --shadow: 0 10px 28px rgba(16, 24, 20, 0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .mono { font-variant-numeric: tabular-nums; }
+
+  /* Top App Bar */
+  .topbar {
+    flex-shrink: 0;
+    background: var(--bar);
+    border-bottom: 1px solid var(--border);
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    z-index: 30;
+  }
+  .brand-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo-badge {
+    width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0;
+    background: #FAFAF9; border: 1px solid rgba(196, 154, 56, 0.5);
+    padding: 2px; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .logo-badge img { width: 100%; height: 100%; object-fit: contain; }
+  .brand-title { font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.1; }
+  .brand-sub { font-size: 10.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+  .status-dot.warn { background: var(--gold); }
+
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 7px 11px; border-radius: 7px;
+    font-family: inherit; font-size: 12.5px; font-weight: 600;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2); color: var(--text);
+    cursor: pointer; transition: opacity 0.12s, background 0.12s; white-space: nowrap;
+  }
+  .btn:active { opacity: 0.78; }
+  .btn-primary { background: var(--accent); color: #F4F7F5; border-color: rgba(255,255,255,0.08); }
+  .btn-good { background: var(--good-soft); color: var(--good); border-color: rgba(52,181,126,0.28); }
+  .btn-gold { background: var(--gold-soft); color: var(--gold); border-color: rgba(196,154,56,0.32); }
+  .btn-bad { background: var(--bad-soft); color: var(--bad); border-color: rgba(217,95,106,0.28); }
+  .btn-ghost { background: transparent; border-color: var(--border); color: var(--text-2); }
+  .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+  .btn-icon { width: 32px; height: 32px; padding: 0; }
+
+  /* Scroll Container */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+  }
+  .page { display: none; flex-direction: column; gap: 12px; max-width: 720px; margin: 0 auto; width: 100%; }
+  .page.active { display: flex; animation: fadeIn 0.15s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  /* Cards & KPIs */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi-card { padding: 13px 14px; }
+  .kpi-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+  .kpi-val { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin: 4px 0 2px; }
+  .kpi-sub { font-size: 11px; color: var(--muted); }
+
+  /* Summary Strip & Collapsible Settings Drawer */
+  .strip { padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .strip-txt { font-size: 12px; color: var(--text-2); line-height: 1.45; }
+  .strip-txt b { color: var(--text); }
+  .util-track { width: 100%; height: 6px; border-radius: 999px; background: var(--surface-hover); overflow: hidden; margin-top: 6px; }
+  .util-fill { height: 100%; border-radius: 999px; transition: width 0.3s ease; }
+  .drawer { overflow: hidden; max-height: 0; opacity: 0; transition: max-height 0.25s ease, opacity 0.2s ease; }
+  .drawer.open { max-height: 520px; opacity: 1; }
+  .drawer-inner { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--muted); }
+  input, select, textarea {
+    width: 100%; background: var(--input); color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 7px;
+    padding: 8px 10px; font-family: inherit; font-size: 14px; outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+
+  /* Pills & Toolbars */
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .pill-scroll { display: flex; gap: 4px; overflow-x: auto; background: var(--surface); border: 1px solid var(--border); padding: 3px; border-radius: 8px; }
+  .pill-btn {
+    padding: 5px 11px; border-radius: 6px; border: none; background: transparent;
+    color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .pill-btn.active { background: var(--accent); color: #F2F3F2; }
+
+  /* Mobile List Rows (Zero spreadsheet feel!) */
+  .list-card { overflow: hidden; }
+  .item-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-row.done { opacity: 0.62; }
+  .item-main { min-width: 0; flex: 1; }
+  .item-title { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+  .item-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .item-right { text-align: right; flex-shrink: 0; }
+  .item-amt { font-size: 14px; font-weight: 700; }
+  .item-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .item-actions { display: flex; gap: 5px; margin-top: 6px; justify-content: flex-end; }
+
+  .badge { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; letter-spacing: 0.02em; }
+  .b-good { background: var(--good-soft); color: var(--good); }
+  .b-gold { background: var(--gold-soft); color: var(--gold); }
+  .b-bad { background: var(--bad-soft); color: var(--bad); }
+  .b-acc { background: var(--accent-soft); color: var(--accent-text); }
+  .b-mut { background: var(--surface-hover); color: var(--muted); }
+  .pos { color: var(--good); }
+  .neg { color: var(--bad); }
+  .gold { color: var(--gold); }
+
+  /* Bottom Tab Bar */
+  .tabbar {
+    flex-shrink: 0;
+    background: var(--bar);
+    border-top: 1px solid var(--border);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    z-index: 30;
+  }
+  .tab-btn {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: none; background: transparent; color: var(--muted);
+    font-family: inherit; font-size: 10px; font-weight: 600; padding: 5px 2px; cursor: pointer;
+  }
+  .tab-btn.active { color: var(--accent-text); }
+  .tab-btn.active::before {
+    content: ""; position: absolute; top: -6px; width: 28px; height: 2.5px; border-radius: 0 0 2px 2px; background: var(--gold);
+  }
+  .tab-badge {
+    position: absolute; top: 1px; right: 18%; background: var(--gold); color: #12110C;
+    font-size: 9px; font-weight: 800; padding: 1px 5px; border-radius: 999px;
+  }
+
+  /* Bottom Sheet Modal */
+  .backdrop {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: rgba(5, 8, 7, 0.72); backdrop-filter: blur(4px);
+    align-items: flex-end; justify-content: center;
+  }
+  .backdrop.open { display: flex; }
+  .sheet {
+    width: 100%; max-width: 560px; max-height: 90vh;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 16px 16px 0 0; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: slideUp 0.18s ease;
+  }
+  @media (min-width: 640px) {
+    .backdrop { align-items: center; }
+    .sheet { border-radius: 12px; width: 520px; }
+  }
+  .sheet-hdr { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .sheet-hdr h3 { font-size: 15px; font-weight: 700; }
+  .sheet-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 11px; }
+  .sheet-ftr { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface-2); display: flex; gap: 8px; justify-content: space-between; }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .menu-list { display: flex; flex-direction: column; gap: 4px; }
+  .menu-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 13.5px; font-weight: 500;
+    cursor: pointer; text-align: left;
+  }
+  .menu-item.danger { color: var(--bad); }
+
+  /* Toast */
+  .toast-host { position: fixed; left: 14px; right: 14px; bottom: calc(74px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; align-items: center; z-index: 200; pointer-events: none; }
+  .toast {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-strong);
+    padding: 9px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    box-shadow: var(--shadow); max-width: 92vw; text-align: center;
+  }
+  .toast.good { border-left: 3px solid var(--good); }
+  .toast.bad { border-left: 3px solid var(--bad); }
+  .toast.info { border-left: 3px solid var(--gold); }
+
+  .empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px; }
+  .chk-line { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .chk-line input { width: auto; }
+  .bar-row { margin-bottom: 10px; }
+  .bar-top { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  input[type="range"] { padding: 0; border: none; background: transparent; accent-color: var(--accent); }
+</style>
 </head>
-<body class="min-h-screen flex flex-col transition-colors duration-150">
+<body>
 
-  <!-- Top Mobile Header -->
-  <header id="app-header" class="sticky top-0 z-30 px-4 py-3 border-b flex items-center justify-between gap-2">
-    <div class="flex items-center gap-2.5 min-w-0">
-      <div id="brand-badge" class="w-8 h-8 rounded-lg flex items-center justify-center font-bold text-sm shrink-0 text-white" style="background:#4A7BB7;">$</div>
-      <div class="min-w-0">
-        <div class="text-sm font-bold leading-tight truncate">BudgetTracker</div>
-        <div id="sync-status-line" class="text-[11px] truncate">Local mode • Ready</div>
-      </div>
-    </div>
-    <div class="flex items-center gap-1.5 shrink-0">
-      <button id="btn-quick-sync" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">
-        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-        <span id="sync-btn-label">Sync</span>
-      </button>
-      <button id="btn-theme" class="p-2 rounded-lg transition" aria-label="Toggle theme">
-        <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Scrollable Content -->
-  <main id="main-content" class="flex-1 px-3.5 pt-3.5 pb-24 max-w-2xl w-full mx-auto space-y-3.5"></main>
-
-  <!-- Bottom Mobile Tab Bar -->
-  <nav id="bottom-nav" class="fixed bottom-0 inset-x-0 z-30 border-t safe-pb">
-    <div class="max-w-2xl mx-auto grid grid-cols-5">
-      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="overview">
-        <i data-lucide="wallet" class="w-4 h-4"></i><span>Overview</span>
-      </button>
-      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="timeline">
-        <i data-lucide="calendar-days" class="w-4 h-4"></i><span>Timeline</span>
-      </button>
-      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="hours">
-        <i data-lucide="clock" class="w-4 h-4"></i><span>Hours</span>
-      </button>
-      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="bills">
-        <i data-lucide="repeat" class="w-4 h-4"></i><span>Bills</span>
-      </button>
-      <button class="nav-tab flex flex-col items-center justify-center py-2 text-[11px] font-medium gap-0.5" data-tab="sync">
-        <i data-lucide="cloud" class="w-4 h-4"></i><span>Sync</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- Reusable In-Page Modal -->
-  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4">
-    <div id="modal-box" class="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-4 border shadow-2xl max-h-[88vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-3">
-        <h2 id="modal-title" class="text-sm font-bold">Edit</h2>
-        <button id="modal-close" class="p-1 rounded-lg opacity-70 hover:opacity-100">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <div id="modal-body" class="space-y-3 text-xs"></div>
+<header class="topbar">
+  <div class="brand-wrap">
+    <div class="logo-badge"><img src="eagle_mark.png" alt="Eagle" /></div>
+    <div>
+      <div class="brand-title">Eagle</div>
+      <div class="brand-sub"><span class="status-dot" id="topDot"></span><span id="topStatus">Synced</span></div>
     </div>
   </div>
-
-  <!-- Toast -->
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium shadow-lg border">
-    <span id="toast-msg"></span>
+  <div class="top-actions">
+    <button class="btn btn-gold btn-sm" onclick="openSyncMenu()">Sync &#9662;</button>
+    <button class="btn btn-ghost btn-sm" onclick="openActionsMenu()">Actions &#9662;</button>
   </div>
+</header>
 
-  <script>
-    // =========================================================================
-    // DATA MODEL (100% compatible with desktop budget_data.json)
-    // =========================================================================
-    const STORAGE_KEY = 'budget_tracker_mobile_state_v1';
-    const CLIENT_ID_KEY = 'budget_tracker_gdrive_client_id';
-    const FILE_ID_KEY = 'budget_tracker_gdrive_file_id';
+<main class="main">
+  <!-- PAGE 1: OVERVIEW -->
+  <section class="page active" id="page-overview">
+    <div class="kpi-grid" id="kpiGrid"></div>
 
-    const DEFAULT_DATA = {
-      ref_date: '2026-12-10',
-      settings: {
-        gross_rate: 17.0,
-        net_rate: 16.522,
-        starting_cash: 620.51,
-        venmo_cash: -50.0,
-        cc_limit: 3000.0,
-        cc_available: 1942.2,
-        cc_close_date: '2026-12-16',
-        cash_buffer: 250.0,
-        dark_mode: true,
-        pin_ref_date: false
-      },
-      weeks: [
-        { id: 'w3', week_start: '2026-11-22', payday: '2026-12-10', days: [0, 0, 0, 0, 0, 0, 0] },
-        { id: 'w4', week_start: '2026-11-29', payday: '2026-12-10', days: [0, 0, 0, 7.0, 0, 6.5, 0] },
-        { id: 'w5', week_start: '2026-12-06', payday: '2026-12-24', days: [1.25, 3.0, 0, 3.0, 4.0, 0, 0] },
-        { id: 'w6', week_start: '2026-12-13', payday: '2026-12-24', days: [0, 0, 6.0, 6.0, 6.0, 0, 0] }
-      ],
-      milestones: [
-        { id: 'm1', date: '2026-11-20', label: 'Starting Cash', kind: 'starting', amount: 0.0, override: false },
-        { id: 'm2', date: '2026-11-20', label: 'Add. Cash (Venmo, etc.)', kind: 'venmo', amount: 0.0, override: false },
-        { id: 'm5', date: '2026-12-10', label: 'Paycheck (12/10)', kind: 'paycheck', amount: 0.0, override: false },
-        { id: 'm6', date: '2026-12-24', label: 'Paycheck (12/24)', kind: 'paycheck', amount: 0.0, override: false },
-        { id: 'm7', date: '2027-01-11', label: 'Dec Statement (Due 1/11)', kind: 'current_balance', amount: 0.0, override: false }
-      ],
-      recurring_bills: [
-        { id: 'b_1', name: 'Phone Service', category: 'Utilities', amount: 45.0, due_day: 15, payment_method: 'credit', active: true },
-        { id: 'b_2', name: 'Music & Video Streaming', category: 'Subscriptions', amount: 14.99, due_day: 8, payment_method: 'credit', active: true }
-      ]
-    };
+    <div class="card strip">
+      <div class="strip-txt" id="summaryStripTxt"></div>
+      <div style="display:flex;gap:6px;flex-shrink:0">
+        <button class="btn btn-sm" id="setDrawerBtn" onclick="toggleSettings()">Settings &#9662;</button>
+        <button class="btn btn-icon btn-sm" onclick="openGuide('Settings Guide', 'Edit hourly rates, cash balances, buffer alert, and credit card limits here. Any paycheck email approved in Inbox replaces the estimated paycheck amount so you are never double-counted.')">?</button>
+      </div>
+    </div>
 
-    function safeGetStorage(key, fallback = null) {
-      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
-    }
-    function safeSetStorage(key, val) {
-      try { localStorage.setItem(key, val); } catch {}
-    }
-
-    function normalizeState(raw) {
-      const d = JSON.parse(JSON.stringify(raw || DEFAULT_DATA));
-      if (!d.settings) d.settings = {};
-      Object.entries(DEFAULT_DATA.settings).forEach(([k, v]) => {
-        if (d.settings[k] === undefined) d.settings[k] = v;
-      });
-      if (!Array.isArray(d.weeks)) d.weeks = [];
-      if (!Array.isArray(d.milestones)) d.milestones = [];
-      if (!Array.isArray(d.recurring_bills)) d.recurring_bills = [];
-      return d;
-    }
-
-    let state = (() => {
-      const saved = safeGetStorage(STORAGE_KEY);
-      if (saved) {
-        try { return normalizeState(JSON.parse(saved)); } catch {}
-      }
-      return normalizeState(DEFAULT_DATA);
-    })();
-
-    const ui = {
-      tab: 'overview',
-      hideDone: false,
-      driveToken: null,
-      driveFileId: safeGetStorage(FILE_ID_KEY, ''),
-      clientId: safeGetStorage(CLIENT_ID_KEY, ''),
-      syncing: false,
-      lastSync: null
-    };
-
-    let cfChart = null;
-
-    // =========================================================================
-    // PALETTES (Softer Charcoal Gray Dark Mode + Clean White Light Mode)
-    // =========================================================================
-    function pal() {
-      const dark = state.settings.dark_mode !== false;
-      return dark ? {
-        bg: '#181A1F', surface: '#22252C', header: '#1C1E24', border: '#30343E',
-        text: '#ECEEF2', muted: '#9BA1AE', accent: '#6B9BD2', accentBg: '#263244',
-        accentFg: '#9CC2EB', btnPrimary: '#4A7BB7', btnSec: '#2B2F38',
-        good: '#52B788', warn: '#DDA15E', bad: '#E07A7A', inputBg: '#181A1F'
-      } : {
-        bg: '#F8FAFC', surface: '#FFFFFF', header: '#FFFFFF', border: '#E2E8F0',
-        text: '#0F172A', muted: '#64748B', accent: '#4A7BB7', accentBg: '#EBF2FA',
-        accentFg: '#2C5A94', btnPrimary: '#2C5A94', btnSec: '#F1F5F9',
-        good: '#059669', warn: '#D97706', bad: '#DC2626', inputBg: '#F1F5F9'
-      };
-    }
-
-    function fmtCurr(val) {
-      const sign = val < 0 ? '-' : '';
-      return `${sign}$${Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    }
-
-    function addDays(dateStr, days) {
-      const dt = new Date(dateStr + 'T00:00:00');
-      dt.setDate(dt.getDate() + days);
-      return dt.toISOString().slice(0, 10);
-    }
-
-    // =========================================================================
-    // CORE CALCULATIONS (Exact match to budget_tracker_app_v5.pyw)
-    // =========================================================================
-    function computeTimeline() {
-      const s = state.settings;
-      const ccLimit = Math.max(0, Number(s.cc_limit) || 0);
-      const ccAvail = Number(s.cc_available) || 0;
-      const ccBalance = Math.max(0, ccLimit - ccAvail);
-      const ccUtil = ccLimit > 0 ? (ccBalance / ccLimit) * 100 : 0;
-      const netRate = Number(s.net_rate) || 0;
-      const grossRate = Number(s.gross_rate) || 0;
-      const takeHomePct = grossRate > 0 ? (netRate / grossRate) * 100 : 0;
-      const cashBuffer = Math.max(0, Number(s.cash_buffer) || 0);
-      const refDate = state.ref_date || new Date().toISOString().slice(0, 10);
-
-      const rows = state.milestones.map((m) => {
-        let cashIn = 0;
-        let creditOut = 0;
-        if (m.kind === 'starting') cashIn = Number(s.starting_cash) || 0;
-        else if (m.kind === 'venmo') {
-          const v = Number(s.venmo_cash) || 0;
-          if (v >= 0) cashIn = v; else creditOut = v;
-        } else if (m.kind === 'paycheck') {
-          const hrs = state.weeks
-            .filter(w => w.payday === m.date)
-            .reduce((acc, w) => acc + w.days.reduce((a, b) => a + (Number(b) || 0), 0), 0);
-          cashIn = hrs * netRate;
-        } else if (m.kind === 'current_balance') {
-          creditOut = -ccBalance;
-        } else if (m.kind === 'credit') {
-          creditOut = -Math.abs(Number(m.amount) || 0);
-        } else {
-          const amt = Number(m.amount) || 0;
-          if (amt >= 0) cashIn = amt; else creditOut = amt;
-        }
-        const isDone = Boolean(m.override) || (Boolean(m.date) && refDate >= m.date);
-        return { ...m, cashIn, creditOut, isDone };
-      });
-
-      rows.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-
-      const totalCreditOut = rows.reduce((a, r) => a + r.creditOut, 0);
-      let runningCash = 0;
-      let cumCredit = 0;
-      rows.forEach((r) => {
-        runningCash += r.cashIn + r.creditOut;
-        cumCredit += r.creditOut;
-        r.runningCash = runningCash;
-        r.netPosition = runningCash + (totalCreditOut - cumCredit);
-        r.belowBuffer = runningCash < cashBuffer;
-      });
-
-      const currentCash = rows.filter(r => r.isDone).reduce((a, r) => a + r.cashIn + r.creditOut, 0);
-      const creditDue = rows.filter(r => !r.isDone).reduce((a, r) => a + r.creditOut, 0);
-      const currentNet = currentCash + creditDue;
-      const endingNet = rows.reduce((a, r) => a + r.cashIn + r.creditOut, 0);
-
-      const paydayMap = {};
-      state.weeks.forEach(w => {
-        const hrs = w.days.reduce((a, b) => a + (Number(b) || 0), 0);
-        if (!paydayMap[w.payday]) paydayMap[w.payday] = { payday: w.payday, hours: 0, netPay: 0 };
-        paydayMap[w.payday].hours += hrs;
-        paydayMap[w.payday].netPay += hrs * netRate;
-      });
-
-      return {
-        rows, ccBalance, ccUtil, takeHomePct, cashBuffer,
-        currentCash, creditDue, currentNet, endingNet,
-        paydaySummaries: Object.values(paydayMap).sort((a, b) => a.payday.localeCompare(b.payday))
-      };
-    }
-
-    function persistAndRender(pushToDrive = true) {
-      safeSetStorage(STORAGE_KEY, JSON.stringify(state));
-      render();
-      if (pushToDrive && ui.driveToken && ui.driveFileId) {
-        pushDriveFile(true);
-      }
-    }
-
-    // =========================================================================
-    // GOOGLE DRIVE API TWO-WAY SYNC (budget_data.json)
-    // =========================================================================
-    function loadGisScript() {
-      return new Promise((resolve, reject) => {
-        if (window.google && window.google.accounts && window.google.accounts.oauth2) {
-          resolve();
-          return;
-        }
-        const s = document.createElement('script');
-        s.src = 'https://accounts.google.com/gsi/client';
-        s.async = true;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error('Could not load Google Sign-In script.'));
-        document.head.appendChild(s);
-      });
-    }
-
-    async function connectGoogleDrive() {
-      const clientId = (ui.clientId || '').trim();
-      if (!clientId) {
-        showToast('Paste your Google OAuth Client ID in the Sync tab first.');
-        ui.tab = 'sync';
-        render();
-        return;
-      }
-      try {
-        ui.syncing = true;
-        render();
-        await loadGisScript();
-        const tokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: clientId,
-          scope: 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/drive',
-          callback: async (resp) => {
-            if (resp.error) {
-              ui.syncing = false;
-              showToast('Sign-in failed: ' + resp.error);
-              render();
-              return;
-            }
-            ui.driveToken = resp.access_token;
-            await pullDriveFile();
-          }
-        });
-        tokenClient.requestAccessToken({ prompt: ui.driveToken ? '' : 'consent' });
-      } catch (err) {
-        ui.syncing = false;
-        showToast(err.message || 'Google Sign-In unavailable in this preview.');
-        render();
-      }
-    }
-
-    async function findBudgetDataFileId() {
-      try {
-        const q = encodeURIComponent("name = 'budget_data.json' and trashed = false");
-        const resp = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)`, {
-          headers: { Authorization: `Bearer ${ui.driveToken}` }
-        });
-        if (!resp.ok) throw new Error('Drive search failed (' + resp.status + ')');
-        const data = await resp.json();
-        if (!data.files || !data.files.length) throw new Error('budget_data.json not found in Google Drive.');
-        ui.driveFileId = data.files[0].id;
-        safeSetStorage(FILE_ID_KEY, ui.driveFileId);
-        return ui.driveFileId;
-      } catch (err) {
-        showToast(err.message || 'Drive search failed');
-        throw err;
-      }
-    }
-
-    async function pullDriveFile() {
-      if (!ui.driveToken) { await connectGoogleDrive(); return; }
-      try {
-        ui.syncing = true;
-        render();
-        const fileId = ui.driveFileId || await findBudgetDataFileId();
-        const resp = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-          headers: { Authorization: `Bearer ${ui.driveToken}` }
-        });
-        if (!resp.ok) throw new Error('Could not download budget_data.json (' + resp.status + ')');
-        const remote = await resp.json();
-        state = normalizeState(remote);
-        safeSetStorage(STORAGE_KEY, JSON.stringify(state));
-        ui.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        showToast('Synced from Google Drive!');
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        ui.syncing = false;
-        render();
-      }
-    }
-
-    async function pushDriveFile(silent = false) {
-      if (!ui.driveToken || !ui.driveFileId) return;
-      try {
-        ui.syncing = true;
-        if (!silent) render();
-        const resp = await fetch(`https://www.googleapis.com/upload/drive/v3/files/${ui.driveFileId}?uploadType=media`, {
-          method: 'PATCH',
-          headers: {
-            Authorization: `Bearer ${ui.driveToken}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(state, null, 2)
-        });
-        if (!resp.ok) throw new Error('Drive upload failed (' + resp.status + ')');
-        ui.lastSync = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        if (!silent) showToast('Pushed changes to Google Drive!');
-      } catch (err) {
-        showToast(err.message);
-      } finally {
-        ui.syncing = false;
-        render();
-      }
-    }
-
-    // =========================================================================
-    // UI RENDERING
-    // =========================================================================
-    function showToast(msg) {
-      const p = pal();
-      const t = document.getElementById('toast');
-      t.style.background = p.surface;
-      t.style.color = p.text;
-      t.style.borderColor = p.border;
-      document.getElementById('toast-msg').textContent = msg;
-      t.classList.remove('hidden');
-      t.classList.add('flex');
-      clearTimeout(window._tTimer);
-      window._tTimer = setTimeout(() => { t.classList.add('hidden'); t.classList.remove('flex'); }, 2600);
-    }
-
-    function openModal(title, html, onBind) {
-      const p = pal();
-      const backdrop = document.getElementById('modal-backdrop');
-      const box = document.getElementById('modal-box');
-      box.style.background = p.surface;
-      box.style.color = p.text;
-      box.style.borderColor = p.border;
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-body').innerHTML = html;
-      backdrop.classList.remove('hidden');
-      backdrop.classList.add('flex');
-      if (onBind) onBind(closeModal);
-      if (window.lucide) window.lucide.createIcons();
-    }
-
-    function closeModal() {
-      const backdrop = document.getElementById('modal-backdrop');
-      backdrop.classList.add('hidden');
-      backdrop.classList.remove('flex');
-    }
-
-    function render() {
-      const p = pal();
-      const model = computeTimeline();
-
-      document.body.style.background = p.bg;
-      document.body.style.color = p.text;
-
-      const hdr = document.getElementById('app-header');
-      hdr.style.background = p.header;
-      hdr.style.borderColor = p.border;
-
-      const syncLine = document.getElementById('sync-status-line');
-      syncLine.style.color = ui.driveToken ? p.good : p.muted;
-      syncLine.textContent = ui.syncing
-        ? 'Syncing with Google Drive...'
-        : ui.driveToken
-          ? `Drive connected • Synced ${ui.lastSync || 'now'}`
-          : `Local mode • Today: ${state.ref_date}`;
-
-      const syncBtn = document.getElementById('btn-quick-sync');
-      syncBtn.style.background = p.accentBg;
-      syncBtn.style.color = p.accentFg;
-      document.getElementById('sync-btn-label').textContent = ui.driveToken ? 'Sync' : 'Connect';
-
-      const themeBtn = document.getElementById('btn-theme');
-      themeBtn.style.background = p.btnSec;
-      themeBtn.style.color = p.text;
-      document.getElementById('theme-icon').setAttribute('data-lucide', state.settings.dark_mode !== false ? 'sun' : 'moon');
-
-      const nav = document.getElementById('bottom-nav');
-      nav.style.background = p.header;
-      nav.style.borderColor = p.border;
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        const active = btn.dataset.tab === ui.tab;
-        btn.style.color = active ? p.accent : p.muted;
-      });
-
-      const main = document.getElementById('main-content');
-      if (ui.tab === 'overview') main.innerHTML = renderOverviewTab(model, p);
-      else if (ui.tab === 'timeline') main.innerHTML = renderTimelineTab(model, p);
-      else if (ui.tab === 'hours') main.innerHTML = renderHoursTab(model, p);
-      else if (ui.tab === 'bills') main.innerHTML = renderBillsTab(p);
-      else main.innerHTML = renderSyncTab(p);
-
-      bindTabEvents(model, p);
-      if (window.lucide) window.lucide.createIcons();
-      if (ui.tab === 'overview') drawOverviewChart(model, p);
-    }
-
-    function renderOverviewTab(model, p) {
-      const s = state.settings;
-      const utilColor = model.ccUtil > 50 ? p.bad : model.ccUtil > 30 ? p.warn : p.good;
-      return `
-        <div class="grid grid-cols-2 gap-2.5">
-          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
-            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Current Cash</div>
-            <div class="text-lg font-bold mt-0.5">${fmtCurr(model.currentCash)}</div>
-            <div class="text-[10px]" style="color:${p.muted}">Completed items</div>
+    <div class="card drawer" id="settingsDrawer">
+      <div class="drawer-inner">
+        <div class="form-grid-2">
+          <div class="field"><label>Gross Rate ($/h)</label><input id="s_gross_rate" type="number" step="0.01" onchange="saveSettings()" /></div>
+          <div class="field"><label>Net Rate ($/h)</label><input id="s_net_rate" type="number" step="0.001" onchange="saveSettings()" /></div>
+          <div class="field"><label>Starting Cash ($)</label><input id="s_starting_cash" type="number" step="0.01" onchange="saveSettings()" /></div>
+          <div class="field"><label>Venmo / Add. Cash ($)</label><input id="s_venmo_cash" type="number" step="0.01" onchange="saveSettings()" /></div>
+          <div class="field"><label>Min Cash Buffer ($)</label><input id="s_cash_buffer" type="number" step="1" onchange="saveSettings()" /></div>
+          <div class="field"><label>Credit Limit ($)</label><input id="s_cc_limit" type="number" step="1" onchange="saveSettings()" /></div>
+          <div class="field"><label>Available Credit ($)</label><input id="s_cc_available" type="number" step="0.01" onchange="saveSettings()" /></div>
+          <div class="field"><label>Close Date</label><input id="s_cc_close_date" type="text" onchange="saveSettings()" /></div>
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;font-size:12px">
+            <span style="color:var(--muted)">Current Card Balance</span>
+            <b class="mono" id="drawerCcBal">$0.00</b>
           </div>
-          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
-            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Credit Due</div>
-            <div class="text-lg font-bold mt-0.5" style="color:${p.warn}">${fmtCurr(model.creditDue)}</div>
-            <div class="text-[10px]" style="color:${p.muted}">${model.ccUtil.toFixed(1)}% utilized</div>
-          </div>
-          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
-            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Current Net</div>
-            <div class="text-lg font-bold mt-0.5" style="color:${model.currentNet < 0 ? p.bad : p.text}">${fmtCurr(model.currentNet)}</div>
-            <div class="text-[10px]" style="color:${p.muted}">Cash - Credit</div>
-          </div>
-          <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
-            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Projected End</div>
-            <div class="text-lg font-bold mt-0.5" style="color:${model.endingNet < model.cashBuffer ? p.bad : p.good}">${fmtCurr(model.endingNet)}</div>
-            <div class="text-[10px]" style="color:${p.muted}">Buffer $${model.cashBuffer}</div>
-          </div>
+          <div class="util-track"><div class="util-fill" id="drawerUtilFill"></div></div>
         </div>
+      </div>
+    </div>
 
-        <div class="rounded-xl p-3.5 border" style="background:${p.surface}; border-color:${p.border};">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold">Cash Flow Forecast</span>
-            <span class="text-[10px]" style="color:${p.muted}">Blue: Cash • Green: Net</span>
-          </div>
-          <div class="relative h-44"><canvas id="mobile-cf-chart"></canvas></div>
+    <div class="toolbar">
+      <div class="pill-scroll" id="tlFilters">
+        <button class="pill-btn active" onclick="setFilter('all', this)">All</button>
+        <button class="pill-btn" onclick="setFilter('upcoming', this)">Upcoming</button>
+        <button class="pill-btn" onclick="setFilter('done', this)">Done</button>
+        <button class="pill-btn" onclick="setFilter('cash', this)">Cash</button>
+        <button class="pill-btn" onclick="setFilter('credit', this)">Credit</button>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openMilestoneSheet(null)">+ Add</button>
+    </div>
+
+    <div class="card list-card" id="tlList"></div>
+  </section>
+
+  <!-- PAGE 2: AUTOMATION INBOX -->
+  <section class="page" id="page-inbox">
+    <div class="kpi-grid" id="inboxKpis"></div>
+    <div class="toolbar">
+      <button class="btn btn-primary btn-sm" onclick="openPasteSheet()">+ Paste / Scan Email</button>
+      <button class="btn btn-good btn-sm" onclick="approveAllInbox()">Approve All</button>
+    </div>
+    <div class="card list-card" id="inboxList"></div>
+    <div class="card list-card">
+      <div style="padding:10px 14px;font-size:11.5px;font-weight:700;letter-spacing:0.04em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Recent Activity</div>
+      <div id="logList"></div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: HOURS -->
+  <section class="page" id="page-hours">
+    <div class="kpi-grid" id="paydayKpis"></div>
+    <div class="toolbar">
+      <span style="font-size:12px;color:var(--muted)">Tap any week to edit hours</span>
+      <button class="btn btn-primary btn-sm" onclick="addWeek()">+ Add Week</button>
+    </div>
+    <div class="card list-card" id="hoursList"></div>
+  </section>
+
+  <!-- PAGE 4: BILLS -->
+  <section class="page" id="page-bills">
+    <div class="kpi-grid" id="billsKpis"></div>
+    <div class="toolbar">
+      <label class="chk-line" style="font-size:12px"><input type="checkbox" id="cashOnlyChk" checked /> Cash only</label>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-good btn-sm" onclick="syncBillsToTimeline()">Sync Bills</button>
+        <button class="btn btn-primary btn-sm" onclick="openBillSheet(null)">+ Add Bill</button>
+      </div>
+    </div>
+    <div class="card list-card" id="billsList"></div>
+  </section>
+
+  <!-- PAGE 5: ANALYTICS -->
+  <section class="page" id="page-charts">
+    <div class="card" style="padding:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div>
+          <div style="font-size:13.5px;font-weight:700">What-If Simulator</div>
+          <div style="font-size:11px;color:var(--muted)">Preview only</div>
         </div>
+        <div class="mono" style="font-weight:700;font-size:14px" id="wiNetLbl"></div>
+      </div>
+      <div class="field" style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>Extra Hours</span><b class="mono" id="wiHrsTxt">+0h</b></div>
+        <input type="range" id="wiHrs" min="0" max="25" value="0" oninput="renderCharts()" />
+      </div>
+      <div class="field">
+        <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)"><span>Planned Purchase</span><b class="mono" id="wiExpTxt">-$0</b></div>
+        <input type="range" id="wiExp" min="0" max="600" step="25" value="0" oninput="renderCharts()" />
+      </div>
+    </div>
+    <div class="card" style="padding:14px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px">Cash Flow &amp; Net Forecast</div>
+      <div id="cfChart"></div>
+    </div>
+    <div class="card" style="padding:14px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div style="font-size:13px;font-weight:700">Weekly Hours</div>
+        <span class="badge b-acc" id="avgHrsBadge"></span>
+      </div>
+      <div id="hrsChart"></div>
+    </div>
+    <div class="card" style="padding:14px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">Bills by Category</div>
+      <div id="billsChart"></div>
+    </div>
+  </section>
+</main>
 
-        <div class="rounded-xl p-3.5 border space-y-2.5" style="background:${p.surface}; border-color:${p.border};">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold">Quick Balances &amp; Rates</span>
-            <button id="btn-edit-settings" class="text-xs font-semibold px-2.5 py-1 rounded-lg" style="background:${p.accentBg}; color:${p.accentFg}">Edit</button>
-          </div>
-          <div class="grid grid-cols-2 gap-y-1.5 text-xs">
-            <span style="color:${p.muted}">Starting Cash</span><span class="text-right font-semibold">${fmtCurr(s.starting_cash)}</span>
-            <span style="color:${p.muted}">Venmo / Adj.</span><span class="text-right font-semibold">${fmtCurr(s.venmo_cash)}</span>
-            <span style="color:${p.muted}">Available Credit</span><span class="text-right font-semibold">${fmtCurr(s.cc_available)}</span>
-            <span style="color:${p.muted}">Card Balance</span><span class="text-right font-semibold" style="color:${utilColor}">${fmtCurr(model.ccBalance)}</span>
-          </div>
-          <div class="w-full h-2 rounded-full overflow-hidden" style="background:${p.btnSec}">
-            <div class="h-full rounded-full" style="width:${Math.min(100, model.ccUtil)}%; background:${utilColor}"></div>
-          </div>
-        </div>
-      `;
-    }
+<!-- Bottom Navigation -->
+<nav class="tabbar">
+  <button class="tab-btn active" data-tab="overview" onclick="showTab('overview')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    Overview
+  </button>
+  <button class="tab-btn" data-tab="inbox" onclick="showTab('inbox')">
+    <span class="tab-badge" id="tabInboxBadge" style="display:none">0</span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+    Inbox
+  </button>
+  <button class="tab-btn" data-tab="hours" onclick="showTab('hours')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+    Hours
+  </button>
+  <button class="tab-btn" data-tab="bills" onclick="showTab('bills')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+    Bills
+  </button>
+  <button class="tab-btn" data-tab="charts" onclick="showTab('charts')">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Analytics
+  </button>
+</nav>
 
-    function renderTimelineTab(model, p) {
-      const rows = ui.hideDone ? model.rows.filter(r => !r.isDone) : model.rows;
-      return `
-        <div class="flex items-center justify-between gap-2">
-          <label class="flex items-center gap-2 text-xs cursor-pointer" style="color:${p.muted}">
-            <input id="chk-hide-done" type="checkbox" ${ui.hideDone ? 'checked' : ''} class="rounded" />
-            <span>Hide Done</span>
-          </label>
-          <button id="btn-add-milestone" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">+ Milestone</button>
-        </div>
+<!-- Bottom Sheet Modal -->
+<div class="backdrop" id="backdrop" onclick="if(event.target===this) closeSheet()">
+  <div class="sheet">
+    <div class="sheet-hdr"><h3 id="sheetTitle"></h3><button class="btn btn-icon btn-ghost" onclick="closeSheet()">&#10005;</button></div>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-ftr" id="sheetFtr"></div>
+  </div>
+</div>
 
-        <div class="space-y-2">
-          ${rows.map(r => `
-            <div class="rounded-xl p-3 border flex items-center justify-between gap-3" style="background:${p.surface}; border-color:${p.border}; ${r.isDone ? 'opacity:0.65;' : ''}">
-              <div class="min-w-0 flex-1 milestone-edit-tap cursor-pointer" data-id="${r.id}">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-xs font-semibold truncate">${r.label}</span>
-                  ${r.belowBuffer ? `<span class="text-[9px] px-1.5 py-0.5 rounded font-semibold" style="background:${p.accentBg}; color:${p.bad}">LOW CASH</span>` : ''}
-                </div>
-                <div class="text-[11px] mt-0.5" style="color:${p.muted}">
-                  ${r.date} • Run: ${fmtCurr(r.runningCash)} • Net: ${fmtCurr(r.netPosition)}
-                </div>
-              </div>
-              <div class="text-right shrink-0 flex flex-col items-end gap-1">
-                <div class="text-xs font-bold" style="color:${r.cashIn > 0 ? p.good : p.bad}">
-                  ${r.cashIn > 0 ? '+' + fmtCurr(r.cashIn) : fmtCurr(r.creditOut)}
-                </div>
-                <button class="toggle-override-btn px-2 py-0.5 rounded-full text-[10px] font-semibold" data-id="${r.id}"
-                  style="background:${r.isDone ? p.btnSec : p.accentBg}; color:${r.isDone ? p.muted : p.accentFg}">
-                  ${r.override ? 'Override ✓' : (r.isDone ? 'Done' : 'Future')}
-                </button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
+<div class="toast-host" id="toastHost"></div>
 
-    function renderHoursTab(model, p) {
-      const netRate = Number(state.settings.net_rate) || 0;
-      return `
-        <div class="grid grid-cols-2 gap-2.5">
-          ${model.paydaySummaries.map(ps => `
-            <div class="rounded-xl p-3 border" style="background:${p.surface}; border-color:${p.border};">
-              <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Payday ${ps.payday}</div>
-              <div class="text-base font-bold mt-0.5" style="color:${p.good}">${fmtCurr(ps.netPay)}</div>
-              <div class="text-[11px]" style="color:${p.muted}">${ps.hours.toFixed(2)} hrs</div>
-            </div>
-          `).join('')}
-        </div>
+<script>
+const STORAGE_KEY = "eagle_budget_mobile_v1";
+const SYNC_KEY = "eagle_budget_sync_v1";
+const INBOX_KEY = "eagle_budget_inbox_v1";
+const DEFAULT_SHEET_URL = "";
 
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-bold">Logged Weeks (Tap to edit hours)</span>
-          <button id="btn-add-week" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">+ Add Week</button>
-        </div>
+const ACTION_TYPES = [
+  { key: "paycheck_income", label: "Paycheck / Direct Deposit" },
+  { key: "venmo_income", label: "Venmo / Cash App Received" },
+  { key: "venmo_expense", label: "Venmo / Cash App Sent" },
+  { key: "cash_expense", label: "Cash / Bank Expense" },
+  { key: "credit_alert", label: "Credit Card Charge / Alert" },
+];
 
-        <div class="space-y-2">
-          ${state.weeks.map(w => {
-            const tot = w.days.reduce((a, b) => a + (Number(b) || 0), 0);
-            return `
-              <div class="week-edit-tap rounded-xl p-3 border flex items-center justify-between cursor-pointer" data-id="${w.id}" style="background:${p.surface}; border-color:${p.border};">
-                <div>
-                  <div class="text-xs font-semibold">Week of ${w.week_start}</div>
-                  <div class="text-[11px]" style="color:${p.muted}">Payday: ${w.payday}</div>
-                </div>
-                <div class="text-right">
-                  <div class="text-xs font-bold">${tot.toFixed(2)} hrs</div>
-                  <div class="text-[11px] font-semibold" style="color:${p.good}">${fmtCurr(tot * netRate)}</div>
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
+const DEFAULT_RULES = [
+  { id: "rule_paycheck", name: "Paycheck & Direct Deposit", action: "paycheck_income", keywords: ["direct deposit","paycheck","payroll","net pay","earnings statement","pay stub","adp","gusto","workday","paychex","you got paid"] },
+  { id: "rule_venmo_in", name: "Venmo / Zelle Received", action: "venmo_income", keywords: ["venmo","zelle","cash app"], requireAny: ["paid you","sent you","received","deposited","credited"] },
+  { id: "rule_venmo_out", name: "Venmo / Zelle Sent", action: "venmo_expense", keywords: ["venmo","zelle","cash app"], requireAny: ["you paid","you sent","payment to","charged you"] },
+  { id: "rule_venmo_any", name: "Venmo (Review Any)", action: "venmo_expense", keywords: ["venmo"], allowMissing: true },
+  { id: "rule_cap1", name: "Capital One (Review Any)", action: "credit_alert", keywords: ["capital one","capitalone","savor","quicksilver","venture"], allowMissing: true },
+  { id: "rule_card", name: "Card / Bank Alert", action: "credit_alert", keywords: ["purchase alert","transaction alert","card alert","statement is ready","payment due","charged","new transaction","payment received","autopay"] },
+];
 
-    function renderBillsTab(p) {
-      const bills = state.recurring_bills;
-      const total = bills.filter(b => b.active).reduce((a, b) => a + Number(b.amount || 0), 0);
-      return `
-        <div class="rounded-xl p-3 border flex items-center justify-between" style="background:${p.surface}; border-color:${p.border};">
-          <div>
-            <div class="text-[10px] font-bold uppercase" style="color:${p.muted}">Active Monthly Bills</div>
-            <div class="text-lg font-bold">${fmtCurr(total)}</div>
-          </div>
-          <button id="btn-add-bill" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">+ Add Bill</button>
-        </div>
+const $ = (id) => document.getElementById(id);
+const fmt = (v) => (v < 0 ? "-$" : "$") + Math.abs(Number(v || 0)).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const todayISO = () => new Date().toISOString().slice(0, 10);
 
-        <div class="space-y-2">
-          ${bills.map(b => `
-            <div class="rounded-xl p-3 border flex items-center justify-between gap-2" style="background:${p.surface}; border-color:${p.border}; ${b.active ? '' : 'opacity:0.55;'}">
-              <div class="min-w-0">
-                <div class="text-xs font-semibold truncate">${b.name}</div>
-                <div class="text-[11px]" style="color:${p.muted}">${b.category} • Day ${b.due_day} • ${b.payment_method}</div>
-              </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs font-bold">${fmtCurr(Number(b.amount || 0))}</span>
-                <button class="toggle-bill-btn px-2 py-1 rounded-lg text-[10px] font-semibold" data-id="${b.id}"
-                  style="background:${b.active ? p.accentBg : p.btnSec}; color:${b.active ? p.accentFg : p.muted}">
-                  ${b.active ? 'Active' : 'Paused'}
-                </button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }
+function defaultState() {
+  return {
+    ref_date: todayISO(),
+    settings: { gross_rate: 0, net_rate: 0, starting_cash: 0, venmo_cash: 0, cc_limit: 0, cc_available: 0, cc_close_date: todayISO(), cash_buffer: 0, dark_mode: true, pin_ref_date: false },
+    weeks: [],
+    milestones: [
+      { id: "m1", date: "2026-11-20", label: "Starting Cash", kind: "starting", amount: 0, override: false },
+      { id: "m2", date: "2026-11-20", label: "Add. Cash (Venmo, etc.)", kind: "venmo", amount: 0, override: false },
+    ],
+    recurring_bills: [],
+  };
+}
 
-    function renderSyncTab(p) {
-      return `
-        <div class="rounded-xl p-3.5 border space-y-3" style="background:${p.surface}; border-color:${p.border};">
-          <div class="text-xs font-bold">Google Drive Direct Sync (budget_data.json)</div>
-          <p class="text-xs leading-relaxed" style="color:${p.muted}">
-            Connect your Google account so edits on your phone update the exact same <code class="font-semibold">budget_data.json</code> file in your synced <code class="font-semibold">BudgetTracker</code> folder.
-          </p>
-          <div>
-            <label class="block text-[11px] font-semibold mb-1" style="color:${p.muted}">Google OAuth Client ID (Web Application)</label>
-            <input id="input-client-id" type="text" value="${ui.clientId}" placeholder="123456789-xxxx.apps.googleusercontent.com"
-              class="w-full px-3 py-2 rounded-lg text-xs border focus:outline-none" style="background:${p.inputBg}; color:${p.text}; border-color:${p.border}" />
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-drive-connect" class="px-3.5 py-2 rounded-lg text-xs font-semibold text-white" style="background:${p.btnPrimary}">
-              ${ui.driveToken ? 'Pull Latest from Drive' : 'Sign In & Sync with Drive'}
-            </button>
-            ${ui.driveToken ? `<button id="btn-drive-push" class="px-3.5 py-2 rounded-lg text-xs font-semibold" style="background:${p.accentBg}; color:${p.accentFg}">Push Local to Drive</button>` : ''}
-          </div>
-        </div>
+let state = loadJSON(STORAGE_KEY, defaultState());
+let syncCfg = loadJSON(SYNC_KEY, { sheet_input: DEFAULT_SHEET_URL, webapp_url: "", token: "", last_synced_at: "", last_pushed_at: "", local_dirty: false });
+let inbox = loadJSON(INBOX_KEY, { pending: [], log: [] });
+let undoStack = [];
+let TL_FILTER = "all";
 
-        <div class="rounded-xl p-3.5 border space-y-2" style="background:${p.surface}; border-color:${p.border};">
-          <div class="text-xs font-bold">One-Time Setup (5 Minutes, Free)</div>
-          <ol class="list-decimal list-inside space-y-1.5 text-xs" style="color:${p.muted}">
-            <li>Host this single HTML file on a free HTTPS URL (GitHub Pages, Netlify Drop, or Cloudflare Pages) so you can add it to your phone's Home Screen.</li>
-            <li>In Google Cloud Console, create a project and enable the <strong>Google Drive API</strong>.</li>
-            <li>Create an <strong>OAuth 2.0 Client ID (Web application)</strong> and add your hosted HTTPS origin under Authorized JavaScript Origins.</li>
-            <li>Paste the Client ID above and tap <strong>Sign In &amp; Sync with Drive</strong>.</li>
-          </ol>
-        </div>
+function loadJSON(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } }
+function saveState(markDirty = true) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (markDirty) { syncCfg.local_dirty = true; localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); }
+  renderAll();
+}
+function saveInbox() { localStorage.setItem(INBOX_KEY, JSON.stringify(inbox)); renderAll(); }
+function saveSyncCfg() { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); renderAll(); }
+function pushUndo() { undoStack.push(JSON.parse(JSON.stringify(state))); if (undoStack.length > 30) undoStack.shift(); }
+function logAct(source, summary, status) { inbox.log.unshift({ time: new Date().toLocaleString([], { month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit" }), source, summary, status }); inbox.log = inbox.log.slice(0, 60); }
+function toast(msg, kind = "info") {
+  const el = document.createElement("div"); el.className = `toast ${kind}`; el.textContent = msg;
+  $("toastHost").appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity 0.2s"; setTimeout(() => el.remove(), 220); }, 2800);
+}
 
-        <div class="rounded-xl p-3.5 border space-y-2.5" style="background:${p.surface}; border-color:${p.border};">
-          <div class="text-xs font-bold">Manual JSON Import / Export Fallback</div>
-          <div class="flex flex-wrap gap-2">
-            <button id="btn-export-json" class="px-3 py-1.5 rounded-lg text-xs font-semibold" style="background:${p.btnSec}; color:${p.text}">Download budget_data.json</button>
-            <label class="px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer" style="background:${p.accentBg}; color:${p.accentFg}">
-              Import budget_data.json
-              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
-            </label>
-          </div>
-        </div>
-      `;
-    }
+/* Core Timeline Math (matches desktop budget_core.py, incl. actual_amount email matching!) */
+function computeTimeline(st, wiHrs = 0, wiExp = 0) {
+  const s = st.settings || {};
+  const ccLimit = Math.max(0, Number(s.cc_limit || 0));
+  const ccBal = Math.max(0, ccLimit - Number(s.cc_available || 0));
+  const ccUtil = ccLimit > 0 ? (ccBal / ccLimit * 100) : 0;
+  const gross = Number(s.gross_rate || 0), net = Number(s.net_rate || 0);
+  const takeHomePct = gross > 0 ? (net / gross * 100) : 0;
+  const buf = Math.max(0, Number(s.cash_buffer || 0));
+  const refDate = st.ref_date || todayISO();
 
-    function drawOverviewChart(model, p) {
-      if (cfChart) { cfChart.destroy(); cfChart = null; }
-      const el = document.getElementById('mobile-cf-chart');
-      if (!el || !window.Chart) return;
-      const grid = state.settings.dark_mode !== false ? 'rgba(155,161,174,0.12)' : 'rgba(100,116,139,0.12)';
-      cfChart = new Chart(el, {
-        type: 'line',
-        data: {
-          labels: model.rows.map(r => r.date.slice(5)),
-          datasets: [
-            { label: 'Cash', data: model.rows.map(r => r.runningCash), borderColor: p.accent, tension: 0.25, borderWidth: 2.5, pointRadius: 3 },
-            { label: 'Net', data: model.rows.map(r => r.netPosition), borderColor: p.good, tension: 0.25, borderWidth: 2, pointRadius: 2.5 }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            x: { ticks: { color: p.muted, font: { size: 10 } }, grid: { color: grid } },
-            y: { ticks: { color: p.muted, font: { size: 10 }, callback: v => '$' + Math.round(v) }, grid: { color: grid } }
-          }
-        }
-      });
-    }
+  const actualByPd = {};
+  (st.milestones || []).forEach((m) => { if (m.kind === "paycheck" && m.actual_amount != null) actualByPd[m.date] = Number(m.actual_amount); });
+  const pdMap = {};
+  (st.weeks || []).forEach((w) => {
+    const hrs = (w.days || []).reduce((a, b) => a + Number(b || 0), 0);
+    if (!pdMap[w.payday]) pdMap[w.payday] = { payday: w.payday, hours: 0, net_pay: 0, actual_pay: actualByPd[w.payday] ?? null };
+    pdMap[w.payday].hours += hrs;
+    pdMap[w.payday].net_pay += hrs * net;
+  });
+  const paydaySummaries = Object.values(pdMap).sort((a, b) => a.payday.localeCompare(b.payday));
 
-    // =========================================================================
-    // EVENT HANDLERS & MODALS
-    // =========================================================================
-    function bindTabEvents(model, p) {
-      const btnEditSettings = document.getElementById('btn-edit-settings');
-      if (btnEditSettings) {
-        btnEditSettings.addEventListener('click', () => {
-          const s = state.settings;
-          openModal('Edit Balances & Settings', `
-            <div class="grid grid-cols-2 gap-2.5">
-              <div><label class="block mb-1 opacity-75">Today (YYYY-MM-DD)</label><input id="f-ref" value="${state.ref_date}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-              <div><label class="block mb-1 opacity-75">Min Cash Buffer ($)</label><input id="f-buf" type="number" step="10" value="${s.cash_buffer}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-              <div><label class="block mb-1 opacity-75">Starting Cash ($)</label><input id="f-start" type="number" step="0.01" value="${s.starting_cash}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-              <div><label class="block mb-1 opacity-75">Venmo / Adj. ($)</label><input id="f-venmo" type="number" step="0.01" value="${s.venmo_cash}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-              <div><label class="block mb-1 opacity-75">Available Credit ($)</label><input id="f-avail" type="number" step="0.01" value="${s.cc_available}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-              <div><label class="block mb-1 opacity-75">Net Hourly Rate ($)</label><input id="f-net" type="number" step="0.001" value="${s.net_rate}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            </div>
-            <button id="save-settings-btn" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Save Settings</button>
-          `, (close) => {
-            document.getElementById('save-settings-btn').addEventListener('click', () => {
-              state.ref_date = document.getElementById('f-ref').value.trim() || state.ref_date;
-              s.cash_buffer = parseFloat(document.getElementById('f-buf').value) || 0;
-              s.starting_cash = parseFloat(document.getElementById('f-start').value) || 0;
-              s.venmo_cash = parseFloat(document.getElementById('f-venmo').value) || 0;
-              s.cc_available = parseFloat(document.getElementById('f-avail').value) || 0;
-              s.net_rate = parseFloat(document.getElementById('f-net').value) || s.net_rate;
-              close();
-              persistAndRender();
-            });
-          });
-        });
+  const rows = (st.milestones || []).map((m) => {
+    let cashIn = 0, creditOut = 0, isEmail = false;
+    if (m.kind === "starting") cashIn = Number(s.starting_cash || 0);
+    else if (m.kind === "venmo") { const v = Number(s.venmo_cash || 0); if (v >= 0) cashIn = v; else creditOut = v; }
+    else if (m.kind === "paycheck") {
+      if (m.actual_amount != null) { cashIn = Number(m.actual_amount); isEmail = true; }
+      else {
+        const hrs = (st.weeks || []).filter((w) => w.payday === m.date).reduce((sum, w) => sum + (w.days || []).reduce((a, b) => a + Number(b || 0), 0), 0);
+        cashIn = hrs * net;
       }
+    } else if (m.kind === "cash") { const a = Number(m.amount || 0); if (a >= 0) cashIn = a; else creditOut = a; }
+    else if (m.kind === "current_balance") creditOut = -ccBal;
+    else if (m.kind === "credit") creditOut = -Math.abs(Number(m.amount || 0));
+    const isDone = Boolean(m.override) || (Boolean(m.date) && refDate >= m.date);
+    return { ...m, cash_in: cashIn, credit_out: creditOut, is_done: isDone, is_email: isEmail };
+  }).sort((a, b) => (a.date || "").localeCompare(b.date || ""));
 
-      const chkHide = document.getElementById('chk-hide-done');
-      if (chkHide) chkHide.addEventListener('change', (e) => { ui.hideDone = e.target.checked; render(); });
+  const totalCredit = rows.reduce((a, r) => a + r.credit_out, 0);
+  let rc = 0, cumC = 0;
+  rows.forEach((r) => {
+    rc += r.cash_in + r.credit_out; cumC += r.credit_out;
+    r.running_cash = rc; r.net_position = rc + (totalCredit - cumC); r.below_buffer = rc < buf;
+  });
 
-      document.querySelectorAll('.toggle-override-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const m = state.milestones.find(x => x.id === btn.dataset.id);
-          if (m) { m.override = !m.override; persistAndRender(); }
-        });
-      });
+  const currentCash = rows.filter((r) => r.is_done).reduce((a, r) => a + r.cash_in + r.credit_out, 0);
+  const creditDue = rows.filter((r) => !r.is_done).reduce((a, r) => a + r.credit_out, 0);
+  const currentNet = currentCash + creditDue;
+  const endingNet = rows.reduce((a, r) => a + r.cash_in + r.credit_out, 0) + (wiHrs * net) - wiExp;
+  return { rows, ccBal, ccUtil, takeHomePct, buf, currentCash, creditDue, currentNet, endingNet, paydaySummaries };
+}
 
-      const btnAddMs = document.getElementById('btn-add-milestone');
-      if (btnAddMs) {
-        btnAddMs.addEventListener('click', () => {
-          openModal('Add Milestone', `
-            <div><label class="block mb-1 opacity-75">Date</label><input id="m-date" value="${state.ref_date}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            <div><label class="block mb-1 opacity-75">Label</label><input id="m-lbl" placeholder="Groceries, Bonus, etc." class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            <div class="grid grid-cols-2 gap-2">
-              <div><label class="block mb-1 opacity-75">Type</label><select id="m-kind" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"><option value="cash">Cash (+ / -)</option><option value="credit">Credit Statement</option></select></div>
-              <div><label class="block mb-1 opacity-75">Amount ($)</label><input id="m-amt" type="number" step="0.01" value="-25.00" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            </div>
-            <button id="m-save" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Add Milestone</button>
-          `, (close) => {
-            document.getElementById('m-save').addEventListener('click', () => {
-              const kind = document.getElementById('m-kind').value;
-              const val = parseFloat(document.getElementById('m-amt').value) || 0;
-              state.milestones.push({
-                id: 'm_' + Date.now(),
-                date: document.getElementById('m-date').value.trim() || state.ref_date,
-                label: document.getElementById('m-lbl').value.trim() || 'Milestone',
-                kind,
-                amount: kind === 'credit' ? -Math.abs(val) : val,
-                override: false
-              });
-              close();
-              persistAndRender();
-            });
-          });
-        });
-      }
+/* Email Parser (matches desktop rules incl. Venmo & Capital One catch-all) */
+function extractDollar(text, action) {
+  const pats = action === "paycheck_income"
+    ? [/net\s*pay[^$\d]{0,30}\$?\s*([0-9][0-9,]*\.\d{2})/i, /(?:direct\s+deposit|total\s+deposit|amount\s+deposited|take[\s-]home|deposited)[^$\d]{0,30}\$?\s*([0-9][0-9,]*\.\d{2})/i, /\$\s*([0-9][0-9,]*\.\d{2})/]
+    : [/(?:amount|total|charge|charged|purchase|paid\s+you|sent\s+you|you\s+paid|you\s+sent|balance)[^$\d]{0,25}\$?\s*([0-9][0-9,]*\.\d{2})/i, /\$\s*([0-9][0-9,]*\.\d{2})/];
+  for (let i = 0; i < pats.length; i++) {
+    const m = text.match(pats[i]);
+    if (m) return { amount: parseFloat(m[1].replace(/,/g, "")), confidence: i === 0 ? "High" : "Medium" };
+  }
+  const usd = text.match(/(?:USD\s*([0-9][0-9,]*\.?\d{0,2})|([0-9][0-9,]*\.\d{2})\s*USD)/i);
+  if (usd) return { amount: parseFloat((usd[1] || usd[2]).replace(/,/g, "")), confidence: "Low" };
+  return { amount: null, confidence: "Low" };
+}
+function parseEmailText(raw) {
+  const low = raw.toLowerCase();
+  const first = (raw.split("\n")[0] || "Email Item").replace(/^(subject|from):\s*/i, "").trim().slice(0, 48);
+  const dateM = raw.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+  const dateStr = dateM ? dateM[1] : todayISO();
+  for (const r of DEFAULT_RULES) {
+    if (!r.keywords.some((k) => low.includes(k))) continue;
+    if (r.requireAny && !r.requireAny.some((k) => low.includes(k))) continue;
+    const { amount, confidence } = extractDollar(raw, r.action);
+    if (amount == null && !r.allowMissing) continue;
+    return { matched: true, rule_name: r.name, action: r.action, date: dateStr, label: first, amount: amount ?? 0, confidence: amount == null ? "Low" : confidence, snippet: raw.slice(0, 220) };
+  }
+  const fb = extractDollar(raw, "credit_alert");
+  return { matched: false, rule_name: "Manual Override", action: low.includes("venmo") ? "venmo_expense" : "credit_alert", date: dateStr, label: first, amount: fb.amount ?? 0, confidence: "Manual", snippet: raw.slice(0, 220) };
+}
+function describeAction(item) {
+  const amt = Number(item.amount || 0);
+  if (item.action === "paycheck_income") {
+    const m = findPaycheckMatch(item.date);
+    return m ? `Updates '${m.label}' to actual ${fmt(amt)} (no double-count)` : `Adds +${fmt(amt)} Paycheck deposit`;
+  }
+  if (item.action === "venmo_income") return `Adds +${fmt(amt)} to Venmo cash`;
+  if (item.action === "venmo_expense") return `Subtracts -${fmt(amt)} from Venmo cash`;
+  if (item.action === "credit_alert") return `Adds -${fmt(amt)} credit alert`;
+  return `Adds -${fmt(amt)} cash expense`;
+}
+function findPaycheckMatch(dateStr) {
+  const t = Date.parse(dateStr);
+  let best = null, bestDiff = 5;
+  (state.milestones || []).forEach((m) => {
+    if (m.kind !== "paycheck" || m.source_email_uid) return;
+    const d = Math.abs(Date.parse(m.date) - t) / 86400000;
+    if (d <= bestDiff) { bestDiff = d; best = m; }
+  });
+  return best;
+}
+function applyItem(item) {
+  const amt = Math.abs(Number(item.amount || 0));
+  const uid = `mob_${Date.now()}`;
+  pushUndo();
+  if (item.action === "paycheck_income") {
+    const m = findPaycheckMatch(item.date);
+    if (m) { m.actual_amount = amt; m.override = true; m.source_email_uid = uid; return `Updated ${m.label} to actual ${fmt(amt)}`; }
+    state.milestones.push({ id: "m_" + Date.now(), date: item.date, label: `Paycheck (${item.date.slice(5)})`, kind: "cash", amount: amt, override: true, source_email_uid: uid });
+    return `Added +${fmt(amt)} Paycheck deposit`;
+  }
+  if (item.action === "venmo_income") { state.settings.venmo_cash = Number((Number(state.settings.venmo_cash || 0) + amt).toFixed(2)); return `Added +${fmt(amt)} to Venmo`; }
+  if (item.action === "venmo_expense") { state.settings.venmo_cash = Number((Number(state.settings.venmo_cash || 0) - amt).toFixed(2)); return `Subtracted -${fmt(amt)} from Venmo`; }
+  state.milestones.push({ id: "m_" + Date.now(), date: item.date, label: `[Email] ${item.label}`, kind: item.action === "credit_alert" ? "credit" : "cash", amount: -amt, override: false, source_email_uid: uid });
+  return `Added -${fmt(amt)} ${item.label}`;
+}
 
-      document.querySelectorAll('.milestone-edit-tap').forEach(el => {
-        el.addEventListener('click', () => {
-          const m = state.milestones.find(x => x.id === el.dataset.id);
-          if (!m) return;
-          openModal('Edit Milestone', `
-            <div><label class="block mb-1 opacity-75">Date</label><input id="em-date" value="${m.date}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            <div><label class="block mb-1 opacity-75">Label</label><input id="em-lbl" value="${m.label}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            ${['cash', 'credit'].includes(m.kind) ? `<div><label class="block mb-1 opacity-75">Amount ($)</label><input id="em-amt" type="number" step="0.01" value="${m.kind === 'credit' ? Math.abs(m.amount) : m.amount}" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>` : ''}
-            <div class="flex gap-2">
-              ${!['starting', 'venmo'].includes(m.kind) ? `<button id="em-del" class="px-3 py-2 rounded-lg font-semibold" style="background:${p.btnSec};color:${p.bad}">Delete</button>` : ''}
-              <button id="em-save" class="flex-1 py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Save</button>
-            </div>
-          `, (close) => {
-            const delBtn = document.getElementById('em-del');
-            if (delBtn) delBtn.addEventListener('click', () => {
-              state.milestones = state.milestones.filter(x => x.id !== m.id);
-              close();
-              persistAndRender();
-            });
-            document.getElementById('em-save').addEventListener('click', () => {
-              m.date = document.getElementById('em-date').value.trim() || m.date;
-              m.label = document.getElementById('em-lbl').value.trim() || m.label;
-              const amtEl = document.getElementById('em-amt');
-              if (amtEl) {
-                const v = parseFloat(amtEl.value) || 0;
-                m.amount = m.kind === 'credit' ? -Math.abs(v) : v;
-              }
-              close();
-              persistAndRender();
-            });
-          });
-        });
-      });
+/* Navigation & UI Helpers */
+function showTab(tab) {
+  document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
+  document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+  $("page-" + tab).classList.add("active");
+  document.querySelector(`.tab-btn[data-tab="${tab}"]`).classList.add("active");
+  if (tab === "charts") renderCharts();
+}
+function toggleSettings() {
+  const open = $("settingsDrawer").classList.toggle("open");
+  $("setDrawerBtn").innerHTML = open ? "Hide &#9652;" : "Settings &#9662;";
+}
+function setFilter(f, el) {
+  TL_FILTER = f;
+  document.querySelectorAll("#tlFilters .pill-btn").forEach((b) => b.classList.remove("active"));
+  el.classList.add("active");
+  renderTimeline();
+}
+function openSheet(title, body, ftr) { $("sheetTitle").textContent = title; $("sheetBody").innerHTML = body; $("sheetFtr").innerHTML = ftr; $("backdrop").classList.add("open"); }
+function closeSheet() { $("backdrop").classList.remove("open"); }
+function openGuide(title, text) { openSheet(title, `<div style="font-size:13.5px;line-height:1.55;color:var(--text-2)">${text}</div>`, `<button class="btn btn-primary" style="width:100%" onclick="closeSheet()">Got it</button>`); }
 
-      const btnAddWeek = document.getElementById('btn-add-week');
-      if (btnAddWeek) {
-        btnAddWeek.addEventListener('click', () => {
-          const last = state.weeks[state.weeks.length - 1];
-          const nextStart = last ? addDays(last.week_start, 7) : state.ref_date;
-          const nextPay = last ? addDays(last.payday, 14) : addDays(nextStart, 18);
-          state.weeks.push({ id: 'w_' + Date.now(), week_start: nextStart, payday: nextPay, days: [0, 0, 0, 0, 0, 0, 0] });
-          if (!state.milestones.some(m => m.kind === 'paycheck' && m.date === nextPay)) {
-            const d = new Date(nextPay + 'T00:00:00');
-            state.milestones.push({ id: 'm_pc_' + nextPay, date: nextPay, label: `Paycheck (${d.getMonth() + 1}/${d.getDate()})`, kind: 'paycheck', amount: 0, override: false });
-          }
-          persistAndRender();
-        });
-      }
+/* Render */
+function renderAll() {
+  const isDark = state.settings.dark_mode !== false;
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  $("topDot").className = syncCfg.local_dirty ? "status-dot warn" : "status-dot";
+  $("topStatus").textContent = syncCfg.local_dirty ? "Unsynced edits" : "Synced";
 
-      document.querySelectorAll('.week-edit-tap').forEach(el => {
-        el.addEventListener('click', () => {
-          const w = state.weeks.find(x => x.id === el.dataset.id);
-          if (!w) return;
-          const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-          openModal(`Edit Week (${w.week_start})`, `
-            <div class="grid grid-cols-2 gap-2">
-              <div><label class="block mb-1 opacity-75">Week Start</label><input id="ew-ws" value="${w.week_start}" class="w-full px-2 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-              <div><label class="block mb-1 opacity-75">Payday</label><input id="ew-pd" value="${w.payday}" class="w-full px-2 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            </div>
-            <div class="grid grid-cols-4 gap-2">
-              ${names.map((n, i) => `<div><label class="block mb-0.5 opacity-75">${n}</label><input id="ew-d-${i}" type="number" step="0.25" value="${w.days[i]}" class="w-full px-2 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>`).join('')}
-            </div>
-            <button id="ew-save" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Save Hours</button>
-          `, (close) => {
-            document.getElementById('ew-save').addEventListener('click', () => {
-              w.week_start = document.getElementById('ew-ws').value.trim() || w.week_start;
-              w.payday = document.getElementById('ew-pd').value.trim() || w.payday;
-              w.days = names.map((_, i) => parseFloat(document.getElementById(`ew-d-${i}`).value) || 0);
-              close();
-              persistAndRender();
-            });
-          });
-        });
-      });
+  const pCount = inbox.pending.length;
+  $("tabInboxBadge").textContent = pCount;
+  $("tabInboxBadge").style.display = pCount > 0 ? "block" : "none";
 
-      document.querySelectorAll('.toggle-bill-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const b = state.recurring_bills.find(x => x.id === btn.dataset.id);
-          if (b) { b.active = !b.active; persistAndRender(); }
-        });
-      });
+  const c = computeTimeline(state);
+  const s = state.settings;
+  $("kpiGrid").innerHTML = `
+    <div class="card kpi-card"><div class="kpi-lbl">Cash Available</div><div class="kpi-val mono ${c.currentCash>=c.buf?"pos":"gold"}">${fmt(c.currentCash)}</div><div class="kpi-sub">After completed</div></div>
+    <div class="card kpi-card"><div class="kpi-lbl">Credit Due</div><div class="kpi-val mono gold">${fmt(c.creditDue)}</div><div class="kpi-sub">${c.ccUtil.toFixed(1)}% of ${fmt(s.cc_limit)}</div></div>
+    <div class="card kpi-card"><div class="kpi-lbl">Current Net</div><div class="kpi-val mono ${c.currentNet<0?"neg":""}">${fmt(c.currentNet)}</div><div class="kpi-sub">Cash &minus; credit</div></div>
+    <div class="card kpi-card"><div class="kpi-lbl">Ending Net</div><div class="kpi-val mono ${c.endingNet<c.buf?"neg":"pos"}">${fmt(c.endingNet)}</div><div class="kpi-sub">End of timeline</div></div>`;
 
-      const btnAddBill = document.getElementById('btn-add-bill');
-      if (btnAddBill) {
-        btnAddBill.addEventListener('click', () => {
-          openModal('Add Recurring Bill', `
-            <div><label class="block mb-1 opacity-75">Name</label><input id="b-name" placeholder="Internet, Gym, etc." class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            <div class="grid grid-cols-2 gap-2">
-              <div><label class="block mb-1 opacity-75">Amount ($)</label><input id="b-amt" type="number" step="0.01" value="15.00" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-              <div><label class="block mb-1 opacity-75">Due Day (1-31)</label><input id="b-day" type="number" min="1" max="31" value="1" class="w-full px-2.5 py-1.5 rounded-lg border" style="background:${p.inputBg};border-color:${p.border}"></div>
-            </div>
-            <button id="b-save" class="w-full py-2 rounded-lg font-semibold text-white" style="background:${p.btnPrimary}">Add Bill</button>
-          `, (close) => {
-            document.getElementById('b-save').addEventListener('click', () => {
-              state.recurring_bills.push({
-                id: 'b_' + Date.now(),
-                name: document.getElementById('b-name').value.trim() || 'Subscription',
-                category: 'Subscriptions',
-                amount: Math.abs(parseFloat(document.getElementById('b-amt').value) || 0),
-                due_day: Math.min(31, Math.max(1, parseInt(document.getElementById('b-day').value, 10) || 1)),
-                payment_method: 'credit',
-                active: true
-              });
-              close();
-              persistAndRender();
-            });
-          });
-        });
-      }
+  const utilCol = c.ccUtil > 50 ? "var(--bad)" : c.ccUtil > 30 ? "var(--gold)" : "var(--good)";
+  $("summaryStripTxt").innerHTML = `<b>$${Number(s.net_rate).toFixed(2)}/h</b> (${c.takeHomePct.toFixed(0)}%) &bull; Cash <b>${fmt(s.starting_cash)}</b> &bull; Venmo <b>${fmt(s.venmo_cash)}</b> &bull; Card <b>${c.ccUtil.toFixed(0)}%</b>`;
+  ["gross_rate","net_rate","starting_cash","venmo_cash","cash_buffer","cc_limit","cc_available","cc_close_date"].forEach((k) => { const el = $("s_" + k); if (el && document.activeElement !== el) el.value = s[k] ?? ""; });
+  $("drawerCcBal").textContent = fmt(c.ccBal);
+  $("drawerUtilFill").style.width = `${Math.min(100, c.ccUtil)}%`;
+  $("drawerUtilFill").style.background = utilCol;
 
-      // Sync tab bindings
-      const cidInput = document.getElementById('input-client-id');
-      if (cidInput) {
-        cidInput.addEventListener('input', (e) => {
-          ui.clientId = e.target.value.trim();
-          safeSetStorage(CLIENT_ID_KEY, ui.clientId);
-        });
-      }
-      const btnConnect = document.getElementById('btn-drive-connect');
-      if (btnConnect) btnConnect.addEventListener('click', () => ui.driveToken ? pullDriveFile() : connectGoogleDrive());
-      const btnPush = document.getElementById('btn-drive-push');
-      if (btnPush) btnPush.addEventListener('click', () => pushDriveFile(false));
+  renderTimeline(c);
+  renderInbox();
+  renderHours(c);
+  renderBills();
+  if ($("page-charts").classList.contains("active")) renderCharts();
+}
 
-      const btnExp = document.getElementById('btn-export-json');
-      if (btnExp) {
-        btnExp.addEventListener('click', () => {
-          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(blob);
-          a.download = 'budget_data.json';
-          a.click();
-          showToast('Downloaded budget_data.json');
-        });
-      }
-      const inpImp = document.getElementById('input-import-json');
-      if (inpImp) {
-        inpImp.addEventListener('change', (e) => {
-          const file = e.target.files[0];
-          if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            try {
-              state = normalizeState(JSON.parse(reader.result));
-              persistAndRender(false);
-              showToast('Imported budget_data.json!');
-            } catch {
-              showToast('Invalid JSON file.');
-            }
-          };
-          reader.readAsText(file);
-        });
-      }
+function renderTimeline(c) {
+  c = c || computeTimeline(state);
+  const rows = c.rows.filter((r) => {
+    if (TL_FILTER === "upcoming") return !r.is_done;
+    if (TL_FILTER === "done") return r.is_done;
+    if (TL_FILTER === "cash") return ["starting","venmo","paycheck","cash"].includes(r.kind);
+    if (TL_FILTER === "credit") return ["credit","current_balance"].includes(r.kind);
+    return true;
+  });
+  $("tlList").innerHTML = rows.length ? rows.map((r) => {
+    const amt = r.cash_in !== 0 ? r.cash_in : r.credit_out;
+    const prot = ["starting","venmo"].includes(r.kind);
+    return `<div class="item-row ${r.is_done?"done":""}" onclick="openMilestoneSheet('${esc(r.id)}')">
+      <div class="item-main">
+        <div class="item-title">${esc(r.label)}
+          ${r.is_email ? '<span class="badge b-good">Email &#10003;</span>' : ""}
+          ${r.below_buffer ? '<span class="badge b-gold">Low Cash</span>' : ""}
+          ${r.override ? '<span class="badge b-acc">Override</span>' : ""}
+        </div>
+        <div class="item-meta mono">${esc(r.date)} &bull; Run ${fmt(r.running_cash)} &bull; Net ${fmt(r.net_position)}</div>
+      </div>
+      <div class="item-right" onclick="event.stopPropagation()">
+        <div class="item-amt mono ${amt>0?"pos":amt<0?"neg":""}">${amt ? fmt(amt) : "&mdash;"}</div>
+        <div class="item-actions">
+          <button class="btn btn-sm btn-ghost" onclick="toggleOverride('${esc(r.id)}')">${r.override?"Undo":"Done"}</button>
+          ${prot ? "" : `<button class="btn btn-sm btn-bad" onclick="deleteMilestone('${esc(r.id)}')">&times;</button>`}
+        </div>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty">No milestones match this filter.</div>`;
+}
+
+function renderInbox() {
+  $("inboxKpis").innerHTML = `
+    <div class="card kpi-card"><div class="kpi-lbl">Pending</div><div class="kpi-val mono gold">${inbox.pending.length}</div><div class="kpi-sub">To review</div></div>
+    <div class="card kpi-card"><div class="kpi-lbl">Logged</div><div class="kpi-val mono pos">${inbox.log.length}</div><div class="kpi-sub">Recent actions</div></div>`;
+  $("inboxList").innerHTML = inbox.pending.length ? inbox.pending.map((it) => {
+    const inc = ["paycheck_income","venmo_income"].includes(it.action);
+    return `<div class="item-row">
+      <div class="item-main">
+        <div class="item-title">${esc(it.label)} <span class="badge ${it.confidence==="High"?"b-good":"b-gold"}">${esc(it.confidence)}</span></div>
+        <div class="item-meta">${esc(it.date)} &bull; ${esc(describeAction(it))}</div>
+        <div class="item-actions" style="justify-content:flex-start;margin-top:8px">
+          <button class="btn btn-sm btn-good" onclick="approveInbox('${esc(it.id)}')">Approve</button>
+          <button class="btn btn-sm" onclick="openEditInboxSheet('${esc(it.id)}')">Edit</button>
+          <button class="btn btn-sm btn-ghost" onclick="dismissInbox('${esc(it.id)}')">Dismiss</button>
+        </div>
+      </div>
+      <div class="item-right"><div class="item-amt mono ${inc?"pos":"neg"}">${inc?"+":"-"}${fmt(it.amount)}</div></div>
+    </div>`;
+  }).join("") : `<div class="empty">Inbox is clear! Tap <b>+ Paste / Scan Email</b> to detect a paycheck, Venmo, or Capital One alert.</div>`;
+
+  $("logList").innerHTML = inbox.log.length ? inbox.log.slice(0, 15).map((l) => `
+    <div class="item-row"><div class="item-main"><div style="font-size:13px">${esc(l.summary)}</div><div class="item-meta">${esc(l.time)} &bull; ${esc(l.source)}</div></div><span class="badge b-mut">${esc(l.status)}</span></div>`).join("")
+    : `<div class="empty">No activity yet.</div>`;
+}
+
+function renderHours(c) {
+  c = c || computeTimeline(state);
+  const totHrs = c.paydaySummaries.reduce((a, b) => a + b.hours, 0);
+  const totPay = c.paydaySummaries.reduce((a, b) => a + (b.actual_pay ?? b.net_pay), 0);
+  $("paydayKpis").innerHTML = c.paydaySummaries.map((p) => `
+    <div class="card kpi-card"><div class="kpi-lbl">Payday ${esc(p.payday)} ${p.actual_pay!=null?'<span class="badge b-good">Email</span>':""}</div><div class="kpi-val mono pos">${fmt(p.actual_pay??p.net_pay)}</div><div class="kpi-sub">${p.hours.toFixed(2)} hrs</div></div>`).join("") +
+    `<div class="card kpi-card"><div class="kpi-lbl">Total Logged</div><div class="kpi-val mono">${fmt(totPay)}</div><div class="kpi-sub">${totHrs.toFixed(2)} hrs</div></div>`;
+  const net = Number(state.settings.net_rate || 0);
+  $("hoursList").innerHTML = (state.weeks || []).length ? state.weeks.map((w) => {
+    const hrs = (w.days || []).reduce((a, b) => a + Number(b || 0), 0);
+    return `<div class="item-row" onclick="openWeekSheet('${esc(w.id)}')">
+      <div class="item-main"><div class="item-title mono">Week ${esc(w.week_start)}</div><div class="item-meta mono">Payday ${esc(w.payday)} &bull; ${hrs.toFixed(2)} hrs</div></div>
+      <div class="item-right" onclick="event.stopPropagation()"><div class="item-amt mono pos">${fmt(hrs*net)}</div><div class="item-actions"><button class="btn btn-sm btn-bad" onclick="deleteWeek('${esc(w.id)}')">&times;</button></div></div>
+    </div>`;
+  }).join("") : `<div class="empty">No weeks logged yet.</div>`;
+}
+
+function renderBills() {
+  const bills = state.recurring_bills || [];
+  const active = bills.filter((b) => b.active !== false);
+  const tot = active.reduce((a, b) => a + Number(b.amount), 0);
+  const cash = active.filter((b) => b.payment_method !== "credit").reduce((a, b) => a + Number(b.amount), 0);
+  $("billsKpis").innerHTML = `
+    <div class="card kpi-card"><div class="kpi-lbl">Monthly Total</div><div class="kpi-val mono">${fmt(tot)}</div><div class="kpi-sub">${active.length} active</div></div>
+    <div class="card kpi-card"><div class="kpi-lbl">Cash Bills</div><div class="kpi-val mono pos">${fmt(cash)}</div><div class="kpi-sub">Credit: ${fmt(tot-cash)}</div></div>`;
+  $("billsList").innerHTML = bills.length ? bills.map((b) => `
+    <div class="item-row ${b.active===false?"done":""}" onclick="openBillSheet('${esc(b.id)}')">
+      <div class="item-main"><div class="item-title">${esc(b.name)} <span class="badge ${b.payment_method==="credit"?"b-gold":"b-good"}">${esc(b.payment_method)}</span></div><div class="item-meta">${esc(b.category)} &bull; Due Day ${b.due_day}</div></div>
+      <div class="item-right" onclick="event.stopPropagation()"><div class="item-amt mono">${fmt(b.amount)}</div><div class="item-actions"><button class="btn btn-sm" onclick="toggleBill('${esc(b.id)}')">${b.active===false?"On":"Pause"}</button><button class="btn btn-sm btn-bad" onclick="deleteBill('${esc(b.id)}')">&times;</button></div></div>
+    </div>`).join("") : `<div class="empty">No recurring bills yet.</div>`;
+}
+
+function renderCharts() {
+  const wiHrs = Number($("wiHrs").value || 0), wiExp = Number($("wiExp").value || 0);
+  $("wiHrsTxt").textContent = `+${wiHrs}h`; $("wiExpTxt").textContent = `-${fmt(wiExp)}`;
+  const c = computeTimeline(state, wiHrs, wiExp);
+  $("wiNetLbl").textContent = fmt(c.endingNet); $("wiNetLbl").style.color = c.endingNet < c.buf ? "var(--bad)" : "var(--good)";
+
+  const rows = c.rows;
+  if (rows.length) {
+    const W = 380, H = 190, pL = 52, pR = 12, pT = 14, pB = 26;
+    const vals = [...rows.map((r) => r.running_cash), ...rows.map((r) => r.net_position), 0];
+    const minV = Math.min(...vals), maxV = Math.max(...vals), pad = Math.max(80, (maxV - minV) * 0.15);
+    const yMin = minV - pad, yMax = maxV + pad;
+    const tx = (i) => pL + (rows.length > 1 ? i / (rows.length - 1) * (W - pL - pR) : (W - pL - pR) / 2);
+    const ty = (v) => pT + (H - pT - pB) - ((v - yMin) / Math.max(1, yMax - yMin)) * (H - pT - pB);
+    const rcPts = rows.map((r, i) => `${tx(i)},${ty(r.running_cash)}`).join(" ");
+    const npPts = rows.map((r, i) => `${tx(i)},${ty(r.net_position)}`).join(" ");
+    $("cfChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%">
+      <defs><linearGradient id="egGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1E6B4E" stop-opacity="0.35"/><stop offset="100%" stop-color="#1E6B4E" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="${tx(0)},${ty(yMin)} ${rcPts} ${tx(rows.length-1)},${ty(yMin)}" fill="url(#egGrad)"/>
+      <polyline points="${rcPts}" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+      <polyline points="${npPts}" fill="none" stroke="var(--gold)" stroke-width="2"/>
+      ${rows.map((r, i) => (i === 0 || i === rows.length - 1 || i % Math.ceil(rows.length / 4) === 0) ? `<text x="${tx(i)}" y="${H-8}" text-anchor="middle" fill="var(--muted)" font-size="9.5">${esc(r.date.slice(5))}</text>` : "").join("")}
+      <text x="${pL-6}" y="${ty(maxV)+4}" text-anchor="end" fill="var(--muted)" font-size="9">${fmt(Math.round(maxV)).replace(".00","")}</text>
+      <text x="${pL-6}" y="${ty(minV)+4}" text-anchor="end" fill="var(--muted)" font-size="9">${fmt(Math.round(minV)).replace(".00","")}</text>
+    </svg>`;
+  }
+
+  const weeks = state.weeks || [];
+  const totals = weeks.map((w) => (w.days || []).reduce((a, b) => a + Number(b || 0), 0));
+  const avg = totals.length ? totals.reduce((a, b) => a + b, 0) / totals.length : 0;
+  $("avgHrsBadge").textContent = `Avg ${avg.toFixed(1)}h`;
+  const hMax = Math.max(20, ...totals) * 1.25;
+  $("hrsChart").innerHTML = weeks.length ? `<svg viewBox="0 0 360 150" width="100%">${weeks.map((w, i) => {
+    const slot = 340 / weeks.length, bw = Math.min(36, slot * 0.56), bh = (totals[i] / hMax) * 105;
+    const x = 10 + i * slot + (slot - bw) / 2, y = 122 - bh;
+    return `<rect x="${x}" y="${y}" width="${bw}" height="${Math.max(3,bh)}" rx="4" fill="var(--accent)"/>
+      <text x="${x+bw/2}" y="${y-4}" text-anchor="middle" fill="var(--text)" font-size="9.5">${totals[i].toFixed(1)}h</text>
+      <text x="${x+bw/2}" y="140" text-anchor="middle" fill="var(--muted)" font-size="9">${esc(w.week_start.slice(5))}</text>`;
+  }).join("")}</svg>` : `<div class="empty">No hours logged.</div>`;
+
+  const cats = {};
+  (state.recurring_bills || []).filter((b) => b.active !== false).forEach((b) => { cats[b.category] = (cats[b.category] || 0) + Number(b.amount); });
+  const items = Object.entries(cats).sort((a, b) => b[1] - a[1]), sum = items.reduce((a, b) => a + b[1], 0) || 1;
+  $("billsChart").innerHTML = items.length ? items.map(([cat, amt]) => `<div class="bar-row"><div class="bar-top"><span>${esc(cat)}</span><b class="mono">${fmt(amt)}</b></div><div class="util-track"><div class="util-fill" style="width:${amt/sum*100}%;background:var(--accent)"></div></div></div>`).join("") : `<div class="empty">No active bills.</div>`;
+}
+
+/* Mutations */
+function saveSettings() {
+  pushUndo();
+  ["gross_rate","net_rate","starting_cash","venmo_cash","cash_buffer","cc_limit","cc_available"].forEach((k) => { const v = parseFloat($("s_"+k).value); if (!isNaN(v)) state.settings[k] = v; });
+  state.settings.cc_close_date = $("s_cc_close_date").value.trim();
+  saveState(true); toast("Settings saved", "good");
+}
+function toggleOverride(id) { const m = state.milestones.find((x) => x.id === id); if (m) { pushUndo(); m.override = !m.override; saveState(true); } }
+function deleteMilestone(id) { pushUndo(); state.milestones = state.milestones.filter((x) => x.id !== id); saveState(true); }
+function addWeek() {
+  pushUndo();
+  const last = state.weeks[state.weeks.length - 1];
+  const ws = last ? addDays(last.week_start, 7) : todayISO();
+  const pd = last ? addDays(last.payday, 14) : addDays(ws, 18);
+  state.weeks.push({ id: "w_" + Date.now(), week_start: ws, payday: pd, days: [0,0,0,0,0,0,0] });
+  ensurePaycheckMilestones(); saveState(true); toast("Added week", "good");
+}
+function deleteWeek(id) { pushUndo(); state.weeks = state.weeks.filter((x) => x.id !== id); saveState(true); }
+function toggleBill(id) { const b = state.recurring_bills.find((x) => x.id === id); if (b) { pushUndo(); b.active = b.active === false; saveState(true); } }
+function deleteBill(id) { pushUndo(); state.recurring_bills = state.recurring_bills.filter((x) => x.id !== id); saveState(true); }
+function addDays(d, n) { const dt = new Date(d + "T12:00:00"); dt.setDate(dt.getDate() + n); return dt.toISOString().slice(0, 10); }
+function ensurePaycheckMilestones() {
+  [...new Set(state.weeks.map((w) => w.payday))].forEach((pd) => {
+    if (!state.milestones.some((m) => m.kind === "paycheck" && m.date === pd)) {
+      state.milestones.push({ id: "m_pc_" + pd, date: pd, label: `Paycheck (${pd.slice(5)})`, kind: "paycheck", amount: 0, override: false });
     }
+  });
+}
+function syncBillsToTimeline() {
+  pushUndo();
+  const cashOnly = $("cashOnlyChk").checked;
+  const ym = (state.ref_date || todayISO()).slice(0, 7);
+  let added = 0;
+  (state.recurring_bills || []).forEach((b) => {
+    if (b.active === false || (cashOnly && b.payment_method === "credit")) return;
+    const d = `${ym}-${String(Math.min(28, Math.max(1, b.due_day))).padStart(2, "0")}`;
+    const label = `Bill: ${b.name}`;
+    if (state.milestones.some((m) => m.date === d && m.label === label)) return;
+    state.milestones.push({ id: `m_b_${b.id}_${ym}`, date: d, label, kind: b.payment_method === "credit" ? "credit" : "cash", amount: -Math.abs(Number(b.amount)), override: false });
+    added++;
+  });
+  saveState(true); toast(added ? `Synced ${added} bill(s)` : "Already synced", "good");
+}
 
-    // Global shell listeners
-    document.querySelectorAll('.nav-tab').forEach(btn => {
-      btn.addEventListener('click', () => { ui.tab = btn.dataset.tab; render(); });
+/* Inbox Actions */
+function approveInbox(id) {
+  const it = inbox.pending.find((x) => x.id === id); if (!it) return;
+  const msg = applyItem(it);
+  inbox.pending = inbox.pending.filter((x) => x.id !== id);
+  logAct("Inbox", msg, "Approved"); saveInbox(); saveState(true); toast(msg, "good");
+}
+function approveAllInbox() {
+  if (!inbox.pending.length) return;
+  inbox.pending.forEach((it) => { const msg = applyItem(it); logAct("Inbox", msg, "Approved"); });
+  const n = inbox.pending.length; inbox.pending = []; saveInbox(); saveState(true); toast(`Approved ${n} item(s)`, "good");
+}
+function dismissInbox(id) {
+  const it = inbox.pending.find((x) => x.id === id); if (!it) return;
+  inbox.pending = inbox.pending.filter((x) => x.id !== id);
+  logAct("Inbox", `Dismissed ${it.label}`, "Dismissed"); saveInbox();
+}
+
+/* Menus & Sheets */
+function openSyncMenu() {
+  openSheet("Two-Way Google Sheet Sync", `
+    <div style="font-size:12px;color:var(--muted)">Last sync: ${esc(syncCfg.last_synced_at || "Never")}${syncCfg.local_dirty ? " &bull; <b class='gold'>Unsynced local edits</b>" : ""}</div>
+    <div class="menu-list">
+      <button class="menu-item" onclick="closeSheet(); pushToSheet()"><span>&#8593; Push Local &rarr; Google Sheet</span><span class="badge b-good">Write</span></button>
+      <button class="menu-item" onclick="closeSheet(); pullFromSheet()"><span>&#8595; Pull from Google Sheet</span><span class="badge b-acc">Read</span></button>
+      <button class="menu-item" onclick="closeSheet(); openSyncSettings()"><span>&#9881; Sync URL &amp; Token Settings</span></button>
+    </div>`, `<button class="btn" style="width:100%" onclick="closeSheet()">Close</button>`);
+}
+function openActionsMenu() {
+  const isDark = state.settings.dark_mode !== false;
+  openSheet("Actions", `
+    <div class="menu-list">
+      <button class="menu-item" onclick="closeSheet(); state.settings.dark_mode=!state.settings.dark_mode; saveState(false)"><span>${isDark?"Switch to Light Mode":"Switch to Dark Mode"}</span></button>
+      <button class="menu-item" onclick="closeSheet(); if(undoStack.length){state=undoStack.pop();saveState(true);toast('Undid change','info');}else toast('Nothing to undo')"><span>Undo Last Change</span></button>
+      <button class="menu-item" onclick="closeSheet(); openRefDateSheet()"><span>Reference Date (${esc(state.ref_date)})</span></button>
+      <button class="menu-item" onclick="closeSheet(); exportJSON()"><span>Export JSON Backup</span></button>
+      <button class="menu-item danger" onclick="closeSheet(); if(confirm('Reset all local data?')){state=defaultState();saveState(true);}"><span>Reset Local Data</span></button>
+    </div>`, `<button class="btn" style="width:100%" onclick="closeSheet()">Close</button>`);
+}
+function openRefDateSheet() {
+  openSheet("Reference Date", `<div class="field"><label>Date (YYYY-MM-DD)</label><input id="rd_val" value="${esc(state.ref_date)}" /></div>`,
+    `<button class="btn" onclick="state.ref_date=todayISO();saveState(true);closeSheet()">Today</button><button class="btn btn-primary" onclick="state.ref_date=$('rd_val').value.trim();saveState(true);closeSheet()">Save</button>`);
+}
+function openMilestoneSheet(id) {
+  const m = id ? state.milestones.find((x) => x.id === id) : null;
+  openSheet(m ? "Edit Milestone" : "Add Milestone", `
+    <div class="form-grid-2">
+      <div class="field"><label>Date</label><input id="m_d" value="${esc(m?m.date:state.ref_date)}" /></div>
+      <div class="field"><label>Type</label><select id="m_k" ${m?"disabled":""}><option value="cash" ${!m||m.kind==="cash"?"selected":""}>Cash</option><option value="credit" ${m&&m.kind==="credit"?"selected":""}>Credit</option><option value="paycheck" ${m&&m.kind==="paycheck"?"selected":""}>Paycheck</option></select></div>
+    </div>
+    <div class="field"><label>Label</label><input id="m_l" value="${esc(m?m.label:"")}" placeholder="e.g. Car Payment" /></div>
+    <div class="field"><label>Amount ($)</label><input id="m_a" type="number" step="0.01" value="${m?(m.kind==="credit"?Math.abs(m.amount):m.amount):-25}" /></div>`,
+    `<button class="btn" onclick="closeSheet()">Cancel</button><button class="btn btn-primary" onclick="submitMilestone('${id||""}')">Save</button>`);
+}
+function submitMilestone(id) {
+  pushUndo();
+  const d = $("m_d").value.trim(), l = $("m_l").value.trim() || "Milestone", k = $("m_k").value, a = parseFloat($("m_a").value || 0);
+  if (id) { const m = state.milestones.find((x) => x.id === id); if (m) { m.date = d; m.label = l; if (["cash","credit"].includes(m.kind)) m.amount = m.kind === "credit" ? -Math.abs(a) : a; } }
+  else state.milestones.push({ id: "m_" + Date.now(), date: d, label: l, kind: k, amount: k === "credit" ? -Math.abs(a) : a, override: false });
+  saveState(true); closeSheet(); toast(id ? "Updated" : "Added", "good");
+}
+function openWeekSheet(id) {
+  const w = state.weeks.find((x) => x.id === id); if (!w) return;
+  const dn = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+  openSheet("Edit Week", `
+    <div class="form-grid-2"><div class="field"><label>Week Start</label><input id="w_s" value="${esc(w.week_start)}"/></div><div class="field"><label>Payday</label><input id="w_p" value="${esc(w.payday)}"/></div></div>
+    <div class="form-grid-2">${dn.map((n, i) => `<div class="field"><label>${n}</label><input id="wd_${i}" type="number" step="0.25" value="${(w.days||[])[i]||0}"/></div>`).join("")}</div>`,
+    `<button class="btn" onclick="closeSheet()">Cancel</button><button class="btn btn-primary" onclick="const w=state.weeks.find(x=>x.id==='${id}');if(w){pushUndo();w.week_start=$('w_s').value;w.payday=$('w_p').value;w.days=[0,1,2,3,4,5,6].map(i=>Number($('wd_'+i).value||0));ensurePaycheckMilestones();saveState(true);closeSheet();toast('Saved','good');}">Save</button>`);
+}
+function openBillSheet(id) {
+  const b = id ? state.recurring_bills.find((x) => x.id === id) : null;
+  openSheet(b ? "Edit Bill" : "Add Bill", `
+    <div class="field"><label>Name</label><input id="b_n" value="${esc(b?b.name:"")}" /></div>
+    <div class="form-grid-2"><div class="field"><label>Category</label><input id="b_c" value="${esc(b?b.category:"Subscriptions")}" /></div><div class="field"><label>Amount ($)</label><input id="b_a" type="number" step="0.01" value="${b?b.amount:15}" /></div></div>
+    <div class="form-grid-2"><div class="field"><label>Due Day</label><input id="b_d" type="number" min="1" max="31" value="${b?b.due_day:1}" /></div><div class="field"><label>Method</label><select id="b_m"><option value="credit" ${!b||b.payment_method==="credit"?"selected":""}>Credit</option><option value="cash" ${b&&b.payment_method==="cash"?"selected":""}>Cash</option></select></div></div>`,
+    `<button class="btn" onclick="closeSheet()">Cancel</button><button class="btn btn-primary" onclick="submitBill('${id||""}')">Save</button>`);
+}
+function submitBill(id) {
+  pushUndo();
+  const obj = { name: $("b_n").value.trim() || "Bill", category: $("b_c").value.trim() || "General", amount: Math.abs(parseFloat($("b_a").value || 0)), due_day: parseInt($("b_d").value || 1), payment_method: $("b_m").value, active: true };
+  if (id) { const b = state.recurring_bills.find((x) => x.id === id); if (b) Object.assign(b, obj, { active: b.active }); }
+  else state.recurring_bills.push({ id: "b_" + Date.now(), ...obj });
+  saveState(true); closeSheet(); toast("Bill saved", "good");
+}
+function openPasteSheet() {
+  openSheet("Paste / Scan Email", `
+    <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button class="btn btn-sm" onclick="$('pe_raw').value='Direct Deposit Earnings Statement\\nYour net pay of $485.20 has been deposited.';doParseMobile()">Paycheck</button>
+      <button class="btn btn-sm" onclick="$('pe_raw').value='Venmo payment\\nAlex Smith paid you $42.50';doParseMobile()">Venmo</button>
+      <button class="btn btn-sm" onclick="$('pe_raw').value='Capital One Transaction Alert\\nA new transaction of $28.45 on Quicksilver.';doParseMobile()">Capital One</button>
+    </div>
+    <textarea id="pe_raw" rows="4" placeholder="Paste any paycheck, Venmo, or Capital One email..." oninput="doParseMobile()"></textarea>
+    <div id="pe_stat" style="font-size:12px;color:var(--muted)">Paste text above to auto-detect, then correct if needed.</div>
+    <div class="field"><label>Action Type</label><select id="pe_act">${ACTION_TYPES.map((a) => `<option value="${a.key}">${a.label}</option>`).join("")}</select></div>
+    <div class="form-grid-2"><div class="field"><label>Date</label><input id="pe_date" value="${todayISO()}"/></div><div class="field"><label>Amount ($)</label><input id="pe_amt" type="number" step="0.01" value="0.00"/></div></div>
+    <div class="field"><label>Label</label><input id="pe_lbl" placeholder="Description"/></div>`,
+    `<button class="btn" onclick="addPasteToInbox()">To Inbox</button><button class="btn btn-primary" onclick="applyPasteNow()">Apply Now</button>`);
+}
+function doParseMobile() {
+  const r = parseEmailText($("pe_raw").value);
+  $("pe_act").value = r.action; $("pe_date").value = r.date; $("pe_amt").value = Number(r.amount || 0).toFixed(2); $("pe_lbl").value = r.label;
+  $("pe_stat").innerHTML = r.matched ? `<span class="pos">Matched <b>${esc(r.rule_name)}</b> (${esc(r.confidence)})</span>` : `<span class="gold">Manual override ready</span>`;
+}
+function addPasteToInbox() {
+  inbox.pending.unshift({ id: "mob_" + Date.now(), action: $("pe_act").value, date: $("pe_date").value, amount: Math.abs(parseFloat($("pe_amt").value || 0)), label: $("pe_lbl").value.trim() || "Email Item", confidence: "Manual" });
+  saveInbox(); closeSheet(); showTab("inbox"); toast("Added to Inbox", "good");
+}
+function applyPasteNow() {
+  const amt = Math.abs(parseFloat($("pe_amt").value || 0)); if (amt <= 0) return toast("Enter an amount > $0", "bad");
+  const msg = applyItem({ action: $("pe_act").value, date: $("pe_date").value, amount: amt, label: $("pe_lbl").value.trim() || "Email Item" });
+  logAct("Manual Paste", msg, "Applied"); saveInbox(); saveState(true); closeSheet(); toast(msg, "good");
+}
+function openEditInboxSheet(id) {
+  const it = inbox.pending.find((x) => x.id === id); if (!it) return;
+  openSheet("Edit Pending Item", `
+    <div class="field"><label>Action</label><select id="ei_a">${ACTION_TYPES.map((a) => `<option value="${a.key}" ${a.key===it.action?"selected":""}>${a.label}</option>`).join("")}</select></div>
+    <div class="form-grid-2"><div class="field"><label>Date</label><input id="ei_d" value="${esc(it.date)}"/></div><div class="field"><label>Amount ($)</label><input id="ei_m" type="number" step="0.01" value="${Number(it.amount).toFixed(2)}"/></div></div>
+    <div class="field"><label>Label</label><input id="ei_l" value="${esc(it.label)}"/></div>`,
+    `<button class="btn" onclick="closeSheet()">Cancel</button><button class="btn btn-primary" onclick="const x=inbox.pending.find(i=>i.id==='${id}');if(x){x.action=$('ei_a').value;x.date=$('ei_d').value;x.amount=Math.abs(parseFloat($('ei_m').value||0));x.label=$('ei_l').value;x.confidence='Manual';saveInbox();closeSheet();}">Save</button>`);
+}
+
+/* Two-Way Google Sheet Sync */
+function openSyncSettings() {
+  openSheet("Google Sheet Sync Settings", `
+    <div class="field"><label>Google Sheet URL or ID (Pull)</label><input id="sy_s" value="${esc(syncCfg.sheet_input)}" /></div>
+    <div class="field"><label>Apps Script Web App URL /exec (Push)</label><input id="sy_w" value="${esc(syncCfg.webapp_url)}" placeholder="https://script.google.com/macros/s/.../exec" /></div>
+    <div class="field"><label>Sync Secret Token</label><input id="sy_t" type="password" value="${esc(syncCfg.token)}" placeholder="Matches SECRET_TOKEN in Apps Script" /></div>
+    <div style="font-size:11.5px;color:var(--muted)">Paste the exact same /exec URL &amp; token used in your Eagle Budget desktop app to sync between phone and PC.</div>`,
+    `<button class="btn" onclick="closeSheet()">Cancel</button><button class="btn btn-primary" onclick="syncCfg.sheet_input=$('sy_s').value.trim();syncCfg.webapp_url=$('sy_w').value.trim();syncCfg.token=$('sy_t').value;saveSyncCfg();closeSheet();toast('Sync settings saved','good')">Save</button>`);
+}
+function extractSheetId(u) { const m = (u || "").match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/); return m ? m[1] : u.trim(); }
+function parseCSV(txt) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const ch = txt[i], nx = txt[i + 1];
+    if (ch === '"') { if (q && nx === '"') { cell += '"'; i++; } else q = !q; }
+    else if (ch === "," && !q) { row.push(cell); cell = ""; }
+    else if ((ch === "\n" || ch === "\r") && !q) { if (ch === "\r" && nx === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+function rowsToObjs(rows) {
+  if (!rows.length) return [];
+  const hdr = rows[0].map((h) => h.trim().toLowerCase().replace(/ /g, "_"));
+  return rows.slice(1).filter((r) => r.some((c) => c.trim())).map((r) => Object.fromEntries(hdr.map((h, i) => [h, (r[i] ?? "").trim()])));
+}
+function pFloat(v) { const n = parseFloat(String(v || "").replace(/[$, ]/g, "")); return isNaN(n) ? 0 : n; }
+function pBool(v) { return ["true","yes","1","active","y"].includes(String(v || "").toLowerCase()); }
+function pDate(v) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  const m = String(v || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m ? `${m[3]}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}` : v;
+}
+async function pullFromSheet() {
+  const id = extractSheetId(syncCfg.sheet_input);
+  if (!id) return openSyncSettings();
+  if (syncCfg.local_dirty && !confirm("You have unsynced local edits on this device. Replace them with Google Sheet data?")) return;
+  toast("Pulling from Sheet...", "info");
+  try {
+    const fetchTab = async (t) => rowsToObjs(parseCSV(await (await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(t)}`)).text()));
+    const [setR, msR, wkR, bR] = await Promise.all([fetchTab("Settings"), fetchTab("Milestones"), fetchTab("Weekly Hours"), fetchTab("Recurring Bills")]);
+    pushUndo();
+    setR.forEach((r) => {
+      if (r.key === "ref_date") state.ref_date = pDate(r.value);
+      else if (r.key === "cc_close_date") state.settings.cc_close_date = pDate(r.value);
+      else if (["dark_mode","pin_ref_date"].includes(r.key)) state.settings[r.key] = pBool(r.value);
+      else if (r.key) state.settings[r.key] = pFloat(r.value);
     });
-    document.getElementById('btn-theme').addEventListener('click', () => {
-      state.settings.dark_mode = !(state.settings.dark_mode !== false);
-      persistAndRender(false);
+    if (msR.length) state.milestones = msR.map((r, i) => ({ id: r.id || `m_s_${i}`, date: pDate(r.date), label: r.label, kind: r.kind || "cash", amount: pFloat(r.amount), override: pBool(r.override) }));
+    if (wkR.length) state.weeks = wkR.map((r, i) => ({ id: r.id || `w_s_${i}`, week_start: pDate(r.week_start), payday: pDate(r.payday), days: ["sun","mon","tue","wed","thu","fri","sat"].map((d) => pFloat(r[d])) }));
+    if (bR.length) state.recurring_bills = bR.map((r, i) => ({ id: r.id || `b_s_${i}`, name: r.name, category: r.category || "General", amount: Math.abs(pFloat(r.amount)), due_day: parseInt(pFloat(r.due_day) || 1), payment_method: r.payment_method === "cash" ? "cash" : "credit", active: pBool(r.active) }));
+    syncCfg.last_synced_at = new Date().toLocaleString(); syncCfg.local_dirty = false; saveSyncCfg(); saveState(false);
+    logAct("Sheet Pull", "Pulled latest data from Google Sheet", "Applied"); saveInbox(); toast("Pulled from Sheet!", "good");
+  } catch (e) { toast("Pull failed: " + e.message, "bad"); }
+}
+async function pushToSheet() {
+  if (!syncCfg.webapp_url) return openSyncSettings();
+  toast("Pushing to Sheet...", "info");
+  try {
+    const res = await fetch(syncCfg.webapp_url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ token: syncCfg.token || "", ref_date: state.ref_date, settings: state.settings, milestones: state.milestones, weeks: state.weeks, recurring_bills: state.recurring_bills }),
     });
-    document.getElementById('btn-quick-sync').addEventListener('click', () => {
-      if (ui.driveToken) pullDriveFile();
-      else connectGoogleDrive();
-    });
-    document.getElementById('modal-close').addEventListener('click', closeModal);
-    document.getElementById('modal-backdrop').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-backdrop') closeModal();
-    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "Apps Script error");
+    syncCfg.last_pushed_at = new Date().toLocaleString(); syncCfg.last_synced_at = syncCfg.last_pushed_at; syncCfg.local_dirty = false; saveSyncCfg();
+    logAct("Sheet Push", `Pushed (${(data.updated_tabs || []).join(", ")})`, "Pushed"); saveInbox(); toast("Pushed to Sheet!", "good");
+  } catch (e) { toast("Push failed: " + e.message, "bad"); }
+}
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `eagle_budget_${todayISO()}.json`; a.click();
+}
 
-    render();
-  </script>
+renderAll();
+</script>
 </body>
 </html>
