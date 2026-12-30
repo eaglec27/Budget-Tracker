@@ -1,16 +1,26 @@
 {
+  "id": "./",
   "name": "Eagle Budget",
   "short_name": "Eagle",
   "description": "Private-banking style cash flow & budget tracker with two-way Google Sheet sync.",
-  "start_url": "./index.html",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#0B0D0E",
   "theme_color": "#0E1112",
   "icons": [
     {
-      "src": "eagle_mark.png",
-      "sizes": "256x256",
-      "type": "image/png"
+      "src": "icon-192.png?v=2",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png?v=2",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
